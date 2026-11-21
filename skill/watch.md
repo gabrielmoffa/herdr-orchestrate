@@ -8,7 +8,7 @@ You are `<P>-watch` (`herdr agent get $HERDR_PANE_ID | jq -r .result.agent.name`
 - Idle or done, and the transcript's last line has `"isApiErrorMessage":true` (a limit) → `send.sh <t> "continue"`.
 - Working, but no transcript write (`stat -f %m`) for 30+ minutes → tell the orch; nothing more.
 - `phase=pr`: in its cwd, `gh pr view --json state,statusCheckRollup,url`. A failed check or merge queue → `send.sh <t> "CI failed: <check> <url>"`. Merged → close it out.
-- Send each note once per problem, not again while it's unchanged (your earlier ones: `$HO_NOTES/queue/<to>/sent/*-<P>-watch.md`).
+- Notes to the orch and `CI failed` go once per problem: skip one if `$HO_NOTES/queue/<to>/` or its `sent/` already holds your note on it (`*-<P>-watch.md`). `"continue"` goes out every tick while the limit record is still last.
 - Label: judge its status from herdr state, its card, and its transcript or screen tail (if `agent read` fails on a working tab, use the transcript):
   plan (working out the approach) · code (building or testing) · review (critic or /code-review) · pr (PR open, CI or merge) · wait (on a tab, a queued answer or CI) · ask (needs the user; a plain-text question at turn end counts) · stuck (blocked, limited, looping or stalled, and you couldn't fix it) · done (finished; close-out pending).
   Only when it differs from the current label (`herdr tab get <tab_id>` → `.result.tab.label`): `herdr tab rename <tab_id> <status>-<task>`.
