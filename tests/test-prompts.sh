@@ -194,6 +194,7 @@ herdr restart
 herdr --skill
 send.sh <prefix>-watch "close out <t>"
 its report names none
+after `first prompt undelivered` the tab is live with its tokens
 EOF
   _phrases SKILL.md xF <<EOF
 $(_decision_lines)
