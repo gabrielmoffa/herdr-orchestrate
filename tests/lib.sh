@@ -114,7 +114,7 @@ fake_agent() {   # <name> [auto|deaf] [notes] -> pane id
   herdr agent rename "$pane" "$name" >/dev/null
   # herdr swallows a completion (idle, no completion_seq) that lands within ~1 s of the agent appearing.
   sleep 1.5
-  [ -z "$notes" ] || herdr pane report-metadata "$pane" --source orch --token "notes=$notes"
+  [ -z "$notes" ] || herdr pane report-metadata "$pane" --source orch --token "notes=$notes" >/dev/null
   echo "$pane"
 }
 

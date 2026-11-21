@@ -43,7 +43,7 @@ ho_pane_of() {   # <agent|pane> -> pane id; 1 if not found
 ho_token() {   # <agent|pane> <key> -> value or empty
   local p
   p=$(ho_pane_of "$1") || return 0
-  herdr pane get "$p" 2>/dev/null | jq -r --arg k "$2" '.result.pane.tokens[$k] // empty'
+  herdr pane get "$p" 2>/dev/null | jq -r --arg k "$2" '.result.pane.tokens[$k] // empty' || true
 }
 
 ho_set_tokens() {   # <pane> <source> <k=v>...
@@ -55,7 +55,7 @@ ho_set_tokens() {   # <pane> <source> <k=v>...
 
 ho_me() {
   [ -n "${HERDR_PANE_ID:-}" ] || return 0
-  herdr agent get "$HERDR_PANE_ID" 2>/dev/null | jq -r '.result.agent.name // empty'
+  herdr agent get "$HERDR_PANE_ID" 2>/dev/null | jq -r '.result.agent.name // empty' || true
 }
 
 # 0 once the agent is working/blocked or its completion_seq passed $2, polling 1 s up to $3 times.

@@ -99,3 +99,18 @@ t_deliver_refused() {
   assert_eq 2 "$rc"
   assert_eq 0 "$(wc -c < "$(inbox_of "$p")" | tr -d ' ')" "inbox must stay empty"
 }
+
+t_me_token_empty_under_strict() {
+  local out tab pane
+  out=$(herdr tab create --workspace "$HO_WS" --label plain --no-focus)
+  echo "$(jq -r .result.tab.tab_id <<<"$out")" >> "$HO_TMP/tabs"
+  pane=$(jq -r .result.root_pane.pane_id <<<"$out")
+  assert_eq "[][]" "$(bash -c 'set -euo pipefail; . "$1"
+    a=$(HERDR_PANE_ID=$2 ho_me); b=$(ho_token w9:p9 phase); echo "[$a][$b]"' _ "$HO_REPO/skill/scripts/lib.sh" "$pane")"
+}
+
+t_fake_agent_notes() {
+  local p; p=$(fake_agent ho-n auto /some/dir)
+  assert_match '^w[0-9A-Fa-f]+:p[0-9A-Fa-f]+$' "$p"
+  assert_eq /some/dir "$(ho_token "$p" notes)"
+}
