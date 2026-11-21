@@ -124,4 +124,15 @@ fake_cleanup() {   # close every tab fake_agent made
     herdr tab close "$t" >/dev/null 2>&1 || true
   done < "$HO_TMP/tabs"
   : > "$HO_TMP/tabs"
+  if [ -f "$HO_TMP/roots" ]; then
+    while IFS= read -r t; do
+      case $t in "$HOME"/Desktop/repos/ho-test-?*) rm -rf "$t" ;; esac
+    done < "$HO_TMP/roots"
+    rm -f "$HO_TMP/roots"
+  fi
+}
+
+paid_root() {   # <x> -> a fresh ~/Desktop/repos/ho-test-<x>-<pid> that fake_cleanup removes
+  local r=$HOME/Desktop/repos/ho-test-$1-$$
+  mkdir -p "$r"; echo "$r" >> "$HO_TMP/roots"; echo "$r"
 }

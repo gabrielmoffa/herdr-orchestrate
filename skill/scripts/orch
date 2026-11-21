@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# orch [name|desk]   start the orchestrator Claude (desk = the remote-controlled desk session)
+set -euo pipefail
+_s=${BASH_SOURCE[0]}
+while [ -L "$_s" ]; do
+  _t=$(readlink "$_s")
+  case $_t in /*) _s=$_t ;; *) _s=$(dirname "$_s")/$_t ;; esac
+done
+. "$(cd -P "$(dirname "$_s")" && pwd -P)/lib.sh"
+
+name=${1:-orch}
+ho_valid_name "$name" || { echo "orch: bad name '$name'" >&2; exit 2; }
+ho_load_config
+read -ra extra <<<"${CLAUDE_ARGS:-}"
+settings='{"idleCompaction":false}'
+if [ "$name" = desk ]; then
+  exec claude -n desk --remote-control desk --settings "$settings" ${extra[@]+"${extra[@]}"} "/herdr-orchestrate desk"
+fi
+exec claude -n "$name" --settings "$settings" ${extra[@]+"${extra[@]}"}

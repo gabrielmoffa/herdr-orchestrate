@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Test stub for claude: one argument per line, then HO_SKILL.
+printf '%s\n' "$@"
+echo "HO_SKILL=$HO_SKILL"
