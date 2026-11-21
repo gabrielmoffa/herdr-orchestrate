@@ -139,6 +139,17 @@ in-scope prompts and merging are yours: do them and log them. Log anything they 
 EOF
 }
 
+_routing_lines() {   # design §5.6 routing rule, verbatim but for "(5.10)" -> "(Reopen)"
+  cat <<'EOF'
+Before acting on a request, route it and say the route in one line:
+- **Inline:** it's about the why, the split, a decision or status, or it needs ≤3 small reads.
+- **Subagent:** a self-contained lookup whose answer fits a paragraph.
+- **Existing tab:** it touches what a tab owns. If the tab is idle or done, send to it; if it's working, queue it; if it's closed, reopen it from the ledger (Reopen).
+- **New tab:** substantial work, or something the user may want to discuss, that no tab owns; or urgent while the owner is busy.
+When many questions arrive at once, route each one and show the routing as one list. Ties: existing over new, subagent over tab, inline over subagent.
+EOF
+}
+
 t_skill_phrases() {
   _phrases SKILL.md F <<'EOF'
 $ARGUMENTS
@@ -178,9 +189,11 @@ $LEDGER_DIR
 Restart: read 00-user-request.md, orch.md, decisions.log, reports/
 herdr restart
 herdr --skill
+send.sh <prefix>-watch "close out <t>"
 EOF
   _phrases SKILL.md xF <<EOF
 $(_decision_lines)
+$(_routing_lines)
 EOF
   ! grep -qF GONE "$SK/SKILL.md" || { echo "skill/SKILL.md names GONE; orch-wait.sh has no such event" >&2; exit 1; }
 }
