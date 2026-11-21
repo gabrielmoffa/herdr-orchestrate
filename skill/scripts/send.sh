@@ -20,7 +20,11 @@ queue_of() {   # <to> -> queue dir; empty if the agent or its notes token is mis
   [ -z "$notes" ] || echo "$notes/queue/$1"
 }
 
-alive() { local p; p=$(cat "$1" 2>/dev/null) || return 1; [ -z "$p" ] || kill -0 "$p" 2>/dev/null; }
+alive() {   # <.waiter file>: its PID is a live send.sh waiter (empty/garbage/reused PID = dead)
+  local p; p=$(cat "$1" 2>/dev/null) || return 1
+  case $p in ''|*[!0-9]*) return 1 ;; esac
+  case $(ps -p "$p" -o command= 2>/dev/null) in *--waiter*) return 0 ;; *) return 1 ;; esac
+}
 
 kick() {   # <to>
   local q; q=$(queue_of "$1")
@@ -40,9 +44,14 @@ waiter() {   # <to>
   mkdir -p "$q/sent"
   acquire() {
     ( set -o noclobber; echo $$ > "$q/.waiter" ) 2>/dev/null && return 0
-    alive "$q/.waiter" && return 1
-    rm -f "$q/.waiter"
-    ( set -o noclobber; echo $$ > "$q/.waiter" ) 2>/dev/null
+    mkdir "$q/.steal" 2>/dev/null || return 1   # one stale-lock remover at a time
+    local ok=1
+    if ! alive "$q/.waiter"; then
+      rm -f "$q/.waiter"
+      ( set -o noclobber; echo $$ > "$q/.waiter" ) 2>/dev/null && ok=0
+    fi
+    rmdir "$q/.steal"
+    return $ok
   }
   release() { if [ "$(cat "$q/.waiter" 2>/dev/null)" = "$$" ]; then rm -f "$q/.waiter"; fi; }
   first() { f=; for f in "$q"/[0-9][0-9][0-9]-*.md; do [ -e "$f" ] && return 0; done; f=; }
@@ -95,15 +104,16 @@ for f in "$q"/[0-9][0-9][0-9]-*.md "$q"/sent/[0-9][0-9][0-9]-*.md "$q"/UNDELIVER
   b=${f##*/}; b=${b#UNDELIVERED-}; b=$((10#${b%%-*}))
   [ "$b" -gt "$n" ] && n=$b
 done
+tmp=$q/.tmp.$$
+trap 'rm -f "$tmp"' EXIT
+if [ -f "$note" ]; then cat "$note" > "$tmp" 2>/dev/null; else printf '%s' "$note" > "$tmp" 2>/dev/null; fi ||
+  { echo "send.sh: cannot write $q" >&2; exit 1; }
 while :; do
   n=$((n + 1))
   out=$q/$(printf '%03d' "$n")-$me.md
-  if [ -f "$note" ]; then
-    ( set -o noclobber; cat "$note" > "$out" ) 2>/dev/null && break
-  else
-    ( set -o noclobber; printf '%s' "$note" > "$out" ) 2>/dev/null && break
-  fi
-  [ -e "$out" ] || die "cannot write $out"
+  ln "$tmp" "$out" 2>/dev/null && break   # atomic, never overwrites
+  [ -e "$out" ] || { echo "send.sh: cannot write $out" >&2; exit 1; }
 done
+rm -f "$tmp"
 kick "$to"
 echo "$out"

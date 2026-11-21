@@ -186,3 +186,25 @@ t_kick_restarts_dead_waiter() {
   "$SEND" --kick ho-r
   eventually 5 _inbox_has "$R" 1
 }
+
+t_send_unreadable_file_exits_1() {
+  _setup
+  fake_state "$R" working
+  echo x > "$HO_TMP/secret.md"; chmod 000 "$HO_TMP/secret.md"
+  local rc=0
+  _send ho-r "$HO_TMP/secret.md" >/dev/null 2>&1 || rc=$?
+  chmod 600 "$HO_TMP/secret.md"
+  assert_eq 1 "$rc"
+  assert_eq 0 "$(ls -A "$Q" | grep -vc '^sent$')"
+}
+
+t_kick_ignores_live_unrelated_pid() {
+  _setup
+  mkdir -p "$Q/sent"
+  echo hi > "$Q/001-ho-s.md"
+  sleep 60 & local sp=$!
+  echo "$sp" > "$Q/.waiter"
+  "$SEND" --kick ho-r
+  kill "$sp" 2>/dev/null || true
+  eventually 5 _inbox_has "$R" 1
+}
