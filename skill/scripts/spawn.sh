@@ -89,7 +89,7 @@ sid=$(uuidgen | tr A-Z a-z)
 read -ra extra <<<"${CLAUDE_ARGS:-}"
 rc=0
 out=$(herdr agent start "$name" --kind claude --pane "$pane" --timeout 60000 -- \
-  -n "$name" --session-id "$sid" --settings '{"idleCompaction":false}' ${extra[@]+"${extra[@]}"} 2>&1) || rc=$?
+  -n "$name" --session-id "$sid" --settings '{"idleCompaction":false}' ${extra[@]+"${extra[@]}"}) || rc=$?
 if [ "$rc" != 0 ]; then
   if [ "$(jq -r '.error.code // empty' <<<"$out" 2>/dev/null)" = agent_not_ready ]; then
     die "$name blocked at startup; inspect: herdr agent read $name --source visible --lines 15" 3

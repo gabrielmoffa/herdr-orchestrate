@@ -7,12 +7,12 @@ You are `<P>-watch` (`herdr agent get $HERDR_PANE_ID | jq -r .result.agent.name`
 - Any other dialog (e.g. folder trust) → `$HO_SKILL/scripts/send.sh orch "<t> dialog: <what it says>"`; never a blind Enter.
 - Idle or done, and the transcript's last line has `"isApiErrorMessage":true` (a limit) → `$HO_SKILL/scripts/send.sh <t> "continue"`.
 - Working, but no transcript write (`stat -f %m`) for 30+ minutes → `$HO_SKILL/scripts/send.sh orch "<t> stalled: working, no transcript write for 30+ min"`; nothing more.
-- `phase=pr`: in its cwd, `gh pr view --json state,statusCheckRollup,url`. A failed check or merge queue → `$HO_SKILL/scripts/send.sh <t> "CI failed: <check> <the check's link>"`. Merged → close it out.
+- `phase=pr`, or no `phase` token on a worktree tab (cwd isn't `$HO_NOTES`; a herdr restart wipes `phase`): in its cwd, `gh pr view --json state,statusCheckRollup,url`. A failed check or merge queue → `$HO_SKILL/scripts/send.sh <t> "CI failed: <check> <the check's link>"`. Merged → close it out.
 - Notes to the orch and `CI failed` go once per occurrence: skip one only if `$HO_NOTES/queue/<to>/` or its `sent/` holds your note (`*-<P>-watch.md`; `<to>` is the real name, e.g. `<P>-orch`) on this same occurrence; a new CI run or a new prompt is a new one. `"continue"` goes out every tick while the limit record is still last.
 - Label: judge its status from herdr state, its card, and its transcript or screen tail (if `agent read` fails on a working tab, use the transcript):
   plan (working out the approach) · code (building or testing) · review (critic or /code-review) · pr (PR open, CI or merge) · wait (on a tab, a queued answer or CI) · ask (needs the user; a plain-text question at turn end counts) · stuck (blocked, limited, looping or stalled, and you couldn't fix it) · done (finished; close-out pending).
   Only when it differs from the current label (`herdr tab get <tab_id>` → `.result.tab.label`): `herdr tab rename <tab_id> <status>-<task>`.
-4. Queues: each `$HO_NOTES/queue/<t>/` holding `NNN-*.md` files → `$HO_SKILL/scripts/send.sh --kick <t>` (a no-op while its waiter is alive).
+4. Queues: each `$HO_NOTES/queue/<t>/` holding `NNN-*.md` files → `$HO_SKILL/scripts/send.sh --kick <t>` (a no-op while its waiter is alive). Each `UNDELIVERED-*` file there → `$HO_SKILL/scripts/send.sh orch "<t>: undelivered <file>"`, once per file.
 Close-out, on a merge or when the orch asks (a queued "close out <t>"), in order, with the `agent get` facts read first:
   1. `mkdir -p "$LEDGER_DIR"`, then append to `$LEDGER_DIR/<basename of $HO_NOTES>.md`: `date · name · session ids · cwd · repo · branch · PR · knows: <one line>` (ids: the `sid` token, plus `agent_session.value` if it differs).
   2. `herdr tab close <tab_id>`.

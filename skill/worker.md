@@ -4,7 +4,7 @@ Who is talking: a message starting `[from orch]`, `[from watch]` or `[from <tab>
 Use subagents for research, broad searches, the critic and reviews; keep only their conclusions in your own context.
 Card, written only by you, the main agent (subagents share your pane id and would overwrite it): `herdr pane report-metadata $HERDR_PANE_ID --source card --token phase=code --token doing="JWT tests" --token ask=`
 Tokens: `phase` plan|code|review|pr|wait|done · `doing` ≤40 chars · `ask` "needs you: …" or empty · `decided` your last call · `next`. An empty value clears a token.
-Write it when your phase changes, right after a decision, before a long step, and at the end of every turn (set `ask` or `phase=done`, or clear `ask`).
+Write it when your phase changes, right after a decision, before a long step, and at the end of every turn (set `ask`, or `phase=done` unless you opened a PR, which keeps `pr`; or clear `ask`).
 Decisions: ask the user only if a wrong guess would surprise them later or be costly to undo:
 1. hard to undo (deleting data, migrations, force-push, public API/schema, framework/vendor/data model); 2. changes what gets built (scope, user-visible behaviour, a trade-off between two things they want); 3. goes against their words or CLAUDE.md, or their words have two readings.
 Otherwise decide (small spend and prod actions inside your task are yours) and list it under `Decided:` in your report.

@@ -53,6 +53,7 @@ reports/
 subagent
 never `--fix`
 set `phase=pr` and keep it until the merge
+phase=done` unless you opened a PR, which keeps `pr`
 EOF
   _full_script_paths worker.md
 }
@@ -109,6 +110,8 @@ tabs without `owns`
 once per occurrence
 `"continue"` goes out every tick
 mkdir -p "$LEDGER_DIR"
+no `phase` token on a worktree tab
+undelivered <file>
 EOF
   _phrases watch.md E <<'EOF'
 plan.*code.*review.*pr.*wait.*ask.*stuck.*done
@@ -190,6 +193,7 @@ Restart: read 00-user-request.md, orch.md, decisions.log, reports/
 herdr restart
 herdr --skill
 send.sh <prefix>-watch "close out <t>"
+its report names none
 EOF
   _phrases SKILL.md xF <<EOF
 $(_decision_lines)

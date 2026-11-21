@@ -50,7 +50,7 @@ RESTART> Restart: read 00-user-request.md, orch.md, decisions.log, reports/
   - `WAKE <t> ask: <ask>`, or `WAKE <t> <report line 1>` (NEEDS-USER, BLOCKED, or DONE from a tab without a PR) → read `<N>/reports/<t>.md` and act: decide by the test below and answer with `${CLAUDE_SKILL_DIR}/scripts/send.sh <t> "<answer>"`, or ask the user; DONE → Done.
   - `STALE <watch> no tick for 2x<WATCH_EVERY>` → the watch loop died. `herdr agent get <prefix>-watch` idle or done → `herdr agent prompt <prefix>-watch "/loop $WATCH_EVERY follow $HO_SKILL/watch.md" --wait --until working --timeout 15000` (on `agent_prompt_stalled` with the text still in its input: `herdr agent send-keys <prefix>-watch enter` once); blocked → read its dialog and decide by the test (as at spawn exit 3); no such agent → spawn it again as at kickoff.
   - Then re-arm it.
-- Closed tabs never wake you, and neither do PRs, reviews, CI or merges (the tabs and the watch tab own those). For status, run `${CLAUDE_SKILL_DIR}/scripts/board.sh --here` (`name · space · status · phase · owns · doing`) and refresh the TABS rows; don't wait for events.
+- Closed tabs never wake you, and neither do PRs, reviews, CI or merges (the tabs and the watch tab own those). For status, run `${CLAUDE_SKILL_DIR}/scripts/board.sh --here` (`board.sh` without `--here` when you have a sub-orch, which lives in its own space; `name · space · status · phase · owns · doing`) and refresh the TABS rows; don't wait for events.
 - Messages to you (`send.sh orch …`) arrive on their own at your next idle as `[from <name>] … read <file>`: read the file and act. `[from desk]` carries the user's words. Anything without `[from …]` is the user typing here.
 ## Decisions
 ```
@@ -75,7 +75,7 @@ in-scope prompts and merging are yours: do them and log them. Log anything they 
 - As a sub-orch (brief with `parent:`): orchestrate your own space as above, but questions and state go to the parent, never to the user: rewrite `$HO_NOTES/reports/<your name>.md` (the parent's folder) in the report shape below, then end your turn.
 ## Done
 - A PR tab owns its review and its PR end to end: it opens the PR, sets `phase=pr`, reports DONE and ends its turn; it's fully done when the PR merges. You never check reviews and aren't told about merges; the watch tab closes it out (ledger line, `herdr tab close`, then the worktree if clean and pushed).
-- A tab without a PR (research, ops) reports DONE, which wakes you: `${CLAUDE_SKILL_DIR}/scripts/send.sh <prefix>-watch "close out <t>"`, unless you want to keep the tab. Drop its TABS row.
+- A tab without a PR (its report names none; research, ops) reports DONE, which wakes you: `${CLAUDE_SKILL_DIR}/scripts/send.sh <prefix>-watch "close out <t>"`, unless you want to keep the tab. Drop its TABS row.
 - Reports to the user: dense, ≤8 lines, the tabs' shape: `DONE|NEEDS-USER|BLOCKED · <one-line outcome>` / `Changed: <files/PR>   Review: N found, X fixed, Y skipped (why)` / `Decided: <calls>   Needs you: <q> · I'd pick X because …`.
 ## Reopen (a closed tab)
 1. `grep -ri <topic> $LEDGER_DIR` → `date · name · session ids · cwd · repo · branch · PR · knows: …`; `<id>` = the last session id on the line.
