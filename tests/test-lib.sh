@@ -1,0 +1,101 @@
+# Tests for skill/scripts/lib.sh and the harness itself.
+. "$HO_REPO/skill/scripts/lib.sh" || return 1
+sandbox_start lib
+
+t_config_defaults() {
+  unset HO_CONFIG
+  ho_load_config
+  assert_eq "$HOME/Desktop/repos/orch" "$NOTES_ROOT" NOTES_ROOT
+  assert_eq "$HOME/.claude/tab-ledger" "$LEDGER_DIR" LEDGER_DIR
+  assert_eq 10m "$WATCH_EVERY" WATCH_EVERY
+  assert_eq "--permission-mode auto" "$CLAUDE_ARGS" CLAUDE_ARGS
+  assert_eq "$HO_REPO/skill" "$HO_SKILL" HO_SKILL
+}
+
+t_config_override() {
+  tmp_config NOTES_ROOT=/x
+  ho_load_config
+  assert_eq /x "$NOTES_ROOT"
+  assert_eq "$HO_CONFIG" "$(printenv HO_CONFIG)" "HO_CONFIG exported"
+}
+
+t_ms() {
+  assert_eq 600000 "$(ho_ms 10m)"
+  assert_eq 2000 "$(ho_ms 2s)"
+  assert_eq 3600000 "$(ho_ms 1h)"
+  assert_eq 5000 "$(ho_ms 5)"
+  assert_exit 2 ho_ms 1d
+}
+
+t_valid_name() {
+  assert_exit 0 ho_valid_name sc-voice-pods
+  assert_exit 0 ho_valid_name a
+  assert_exit 1 ho_valid_name Sc-x
+  assert_exit 1 ho_valid_name 1ab
+  assert_exit 1 ho_valid_name "a$(printf 'b%.0s' $(seq 1 32))"
+  assert_exit 1 ho_valid_name "a b"
+}
+
+t_root_via_symlink() {
+  local d; d=$(mktemp -d "$HO_TMP/sym.XXXXXX")
+  ln -s "$HO_REPO/skill" "$d/skill"
+  assert_eq "$HO_REPO" "$(bash -c '. "$1" && ho_root' _ "$d/skill/scripts/lib.sh")"
+}
+
+_seq_of() { herdr agent get "$1" | jq -r '.result.agent.completion_seq // 0'; }
+_seq_gt() { [ "$(_seq_of "$1")" -gt "$2" ]; }
+
+t_fake_agent_smoke() {
+  local p; p=$(fake_agent ho-f auto)
+  assert_eq idle "$(herdr agent get ho-f | jq -r .result.agent.agent_status)"
+  local c0; c0=$(_seq_of ho-f)
+  herdr agent prompt ho-f hello >/dev/null
+  eventually 5 grep -qx hello "$(inbox_of "$p")"
+  eventually 5 _seq_gt ho-f "$c0"
+  assert_exit 0 herdr agent wait ho-f --until idle --until done --timeout 2000
+}
+
+t_token_sources_merge() {
+  local p; p=$(fake_agent ho-t deaf)
+  ho_set_tokens "$p" orch owns=a
+  ho_set_tokens "$p" card phase=code doing=x
+  ho_set_tokens "$p" card phase=pr
+  assert_eq a "$(ho_token ho-t owns)"
+  assert_eq pr "$(ho_token ho-t phase)"
+  assert_eq x "$(ho_token ho-t doing)"
+}
+
+t_me() {
+  local p; p=$(fake_agent ho-f deaf)
+  assert_eq ho-f "$(HERDR_PANE_ID=$p ho_me)"
+}
+
+t_deliver_ok() {
+  local p rc=0; p=$(fake_agent ho-d auto)
+  ho_deliver ho-d "hello there" || rc=$?
+  assert_eq 0 "$rc"
+  assert_eq "hello there" "$(head -n1 "$(inbox_of "$p")")"
+}
+
+t_deliver_fast_turn() {
+  local p rc=0; p=$(FAKE_TURN=0 fake_agent ho-q auto)
+  ho_deliver ho-q "quick one" || rc=$?
+  assert_eq 0 "$rc"
+}
+
+t_deliver_undelivered() {
+  local p rc=0 f; p=$(fake_agent ho-u deaf); f=$(inbox_of "$p")
+  ho_deliver ho-u "nobody home" || rc=$?
+  assert_eq 1 "$rc"
+  assert_eq 2 "$(wc -l < "$f" | tr -d ' ')" "inbox lines"
+  assert_eq "nobody home" "$(sed -n 1p "$f")"
+  assert_eq "" "$(sed -n 2p "$f")" "the single enter"
+}
+
+t_deliver_refused() {
+  local p rc=0; p=$(fake_agent ho-r auto)
+  fake_state "$p" blocked
+  ho_deliver ho-r "no way" || rc=$?
+  assert_eq 2 "$rc"
+  assert_eq 0 "$(wc -c < "$(inbox_of "$p")" | tr -d ' ')" "inbox must stay empty"
+}
