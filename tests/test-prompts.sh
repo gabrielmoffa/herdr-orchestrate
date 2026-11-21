@@ -16,6 +16,13 @@ _phrases() {   # <file> <grep flag> ; phrases on stdin, one per line
   done
 }
 
+_full_script_paths() {   # <file>: every skill script it names is called as $HO_SKILL/scripts/<x> (none is on PATH)
+  local re='(send|board|spawn|orch-wait|statusline)\.sh' all full
+  all=$(( $(grep -oE "$re" "$SK/$1" | wc -l) ))
+  full=$(( $(grep -oE "\\\$HO_SKILL/scripts/$re" "$SK/$1" | wc -l) ))
+  [ "$all" = "$full" ] || { echo "skill/$1 names a script without \$HO_SKILL/scripts/ ($full of $all)" >&2; exit 1; }
+}
+
 t_prompt_budgets() {
   _budget worker.md 25
   _budget critic.md 15
@@ -42,11 +49,14 @@ URGENT from
 DONE|NEEDS-USER|BLOCKED
 reports/
 subagent
+never `--fix`
+set `phase=pr` and keep it until the merge
 EOF
+  _full_script_paths worker.md
 }
 
-t_critic_verbatim() {   # design §5.9, each a whole line
-  _phrases critic.md xF <<'EOF'
+_critic_lines() {   # design §5.9, verbatim
+  cat <<'EOF'
 You are a thinking partner. You challenge; the tab decides.
 Goal (user's words): <...>. Plan: <...>. Contract, if any: <file>.
 Challenge the plan's key decisions: a simpler path, a wrong assumption, a missed risk.
@@ -56,6 +66,15 @@ Also name up to 2 things to cut (steps or guards nobody asked for).
 A new guard needs a named, likely, costly failure; "could happen" is not enough.
 One pass, no second round.
 EOF
+}
+
+t_critic_verbatim() {   # a title line, then exactly the 8 design lines
+  _phrases critic.md xF <<EOF
+$(_critic_lines)
+EOF
+  case $(head -n 1 "$SK/critic.md") in "# "?*) ;; *) echo "skill/critic.md line 1 is not a title" >&2; exit 1 ;; esac
+  [ "$(tail -n +2 "$SK/critic.md")" = "$(_critic_lines)" ] ||
+    { echo "skill/critic.md is not exactly a title plus the 8 design lines" >&2; exit 1; }
 }
 
 t_watch_phrases() {
@@ -82,10 +101,17 @@ owns
 $HO_NOTES/briefs/
 agent_session
 sid
+30+ minutes
+`sid` = `agent_session.value`
+tabs without `owns`
+once per occurrence
+`"continue"` goes out every tick
+mkdir -p "$LEDGER_DIR"
 EOF
   _phrases watch.md E <<'EOF'
 plan.*code.*review.*pr.*wait.*ask.*stuck.*done
 EOF
+  _full_script_paths watch.md
 }
 
 t_prompt_paths_exist() {   # every $HO_SKILL/<path> and ${CLAUDE_SKILL_DIR}/<path> names a real skill/<path>
