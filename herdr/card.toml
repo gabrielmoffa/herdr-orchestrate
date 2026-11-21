@@ -1,0 +1,6 @@
+[ui]
+agent_panel_sort = "priority"
+sidebar_width = 34
+[ui.sidebar.agents]
+rows = [["state_icon", "workspace", "tab"],   # the status lives in the tab label (set by the watch tab, 5.8)
+        [{ token = "$ask", fg = "#f5a524", bold = true }], [{ token = "$doing", dim = true }]]
