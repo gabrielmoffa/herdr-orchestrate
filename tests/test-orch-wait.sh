@@ -95,7 +95,7 @@ t_wait_silent_on_plain_turn() {
 t_wait_silent_while_working() {
   _setup
   _start
-  _ask "$T" "needs you: x"; fake_state "$T" working
+  fake_state "$T" working; _ask "$T" "needs you: x"
   _still_running 4
   fake_state "$T" idle
   _wake_ok 3 "WAKE ho-t ask: needs you: x"
@@ -192,4 +192,37 @@ t_wait_single_instance() {
   assert_eq 0 "$rc"
   assert_eq "ALREADY ARMED $WP" "$out"
   _running
+}
+
+t_wait_report_not_rewoken_by_ask_change() {
+  _setup
+  _start
+  _report ho-t "NEEDS-USER · which db"; _turn "$T"
+  _wake_ok 3 "WAKE ho-t NEEDS-USER · which db"
+  _start
+  _ask "$T" "needs you: z"; _turn "$T"
+  _wake_ok 3 "WAKE ho-t ask: needs you: z"
+  _start
+  _ask "$T" ""; _turn "$T"          # ask cleared, report unchanged
+  _still_running 4
+  assert_eq "" "$(cat "$OUT")"
+}
+
+t_wait_pr_report_not_woken_by_phase_flip() {
+  _setup
+  ho_set_tokens "$T" card phase=pr
+  _start
+  _report ho-t "DONE · PR #3 open"; _turn "$T"
+  _still_running 3
+  ho_set_tokens "$T" card phase=code; _turn "$T"   # CI-fix turn, report unchanged
+  _still_running 4
+  assert_eq "" "$(cat "$OUT")"
+}
+
+t_wait_watch_blocked_goes_stale() {
+  _setup nodrive
+  tmp_config WATCH_EVERY=2s
+  fake_state "$W" blocked
+  _start
+  _wake_ok 7 "STALE ho-watch no tick for 2x2s"
 }

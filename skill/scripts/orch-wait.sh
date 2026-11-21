@@ -49,16 +49,6 @@ lock || { echo "ALREADY ARMED $(cat "$S/.pid")"; exit 0; }
 trap release EXIT
 trap 'exit 143' TERM INT HUP
 
-wake_reason() {   # <name> <phase> <ask> -> reason or empty
-  local l=
-  if [ -n "$3" ]; then echo "ask: $3"; return 0; fi
-  [ ! -r "$N/reports/$1.md" ] || IFS= read -r l < "$N/reports/$1.md" || true
-  case $l in
-    NEEDS-USER*|BLOCKED*) echo "$l" ;;
-    DONE*) [ "$2" = pr ] || echo "$l" ;;
-  esac
-}
-
 wfield() { sed -n "s/^$1=//p" "$S/_watch" 2>/dev/null || true; }
 
 watch_check() {   # <listed name or empty> <status> <seq>; appends to $out
@@ -68,7 +58,7 @@ watch_check() {   # <listed name or empty> <status> <seq>; appends to $out
     wn=$1; seq=$(wfield seq); tick=$(wfield tick); reason=$(wfield reason)
     if [ "$(wfield name)" != "$1" ]; then tick=$now; seq=$3; reason=
     else
-      case $2 in working|blocked) tick=$now; seq=$3 ;; *) if [ "$3" != "$seq" ]; then tick=$now; seq=$3; fi ;; esac
+      case $2 in working) tick=$now; seq=$3 ;; *) if [ "$3" != "$seq" ]; then tick=$now; seq=$3; fi ;; esac
     fi
   else
     wn=$(wfield name); [ -n "$wn" ] || return 0   # never seen: nothing to age
@@ -96,10 +86,18 @@ while :; do
     [ -n "$name" ] || continue
     case $name in *-watch) wname=$name wst=$st wseq=$seq ;; esac
     case $st in idle|done) ;; *) continue ;; esac
-    r=$(wake_reason "$name" "$phase" "$ask")
-    old=$(cat "$S/$name" 2>/dev/null) || old=
-    printf '%s' "$r" > "$S/$name"
-    if [ -n "$r" ] && [ "$r" != "$old" ]; then out="${out}WAKE $name $r"$'\n'; fi
+    rep=
+    [ ! -r "$N/reports/$name.md" ] || IFS= read -r rep < "$N/reports/$name.md" || true
+    oask=$(sed -n 1p "$S/$name" 2>/dev/null) || oask=
+    orep=$(sed -n 2p "$S/$name" 2>/dev/null) || orep=
+    printf '%s\n%s\n' "$ask" "$rep" > "$S/$name"   # last ask / report line 1, recorded on every evaluation
+    if [ -n "$ask" ] && [ "$ask" != "$oask" ]; then out="${out}WAKE $name ask: $ask"$'\n'; fi
+    if [ "$rep" != "$orep" ]; then
+      case $rep in
+        NEEDS-USER*|BLOCKED*) out="${out}WAKE $name $rep"$'\n' ;;
+        DONE*) [ "$phase" = pr ] || out="${out}WAKE $name $rep"$'\n' ;;
+      esac
+    fi
   done <<<"$rows"
   watch_check "$wname" "$wst" "$wseq"
   if [ -n "$out" ]; then printf '%s' "$out"; exit 0; fi
