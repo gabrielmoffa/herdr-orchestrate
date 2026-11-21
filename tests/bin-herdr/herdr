@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Test stub for herdr: logs every call to $FAKE_HERDR_LOG; only `config check` reaches the real herdr
+# (FAKE_HERDR_CHECK=fail makes it exit 1). Everything else is a no-op that exits 0.
+set -euo pipefail
+[ -z "${FAKE_HERDR_LOG:-}" ] || printf '%s\n' "$*" >> "$FAKE_HERDR_LOG"
+[ "${1:-} ${2:-}" = "config check" ] || exit 0
+[ "${FAKE_HERDR_CHECK:-}" != fail ] || exit 1
+self=$(cd -P "$(dirname "$0")" && pwd -P)
+IFS=:
+for d in $PATH; do
+  [ -n "$d" ] || continue
+  [ "$(cd -P "$d" 2>/dev/null && pwd -P)" != "$self" ] || continue
+  [ -x "$d/herdr" ] && exec "$d/herdr" "$@"
+done
+echo "herdr stub: real herdr not found on PATH" >&2
+exit 127
