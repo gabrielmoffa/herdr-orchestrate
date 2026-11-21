@@ -1,0 +1,97 @@
+---
+name: herdr-orchestrate
+description: Orchestrate a goal in this herdr space - split it into Claude tabs, decide or ask, wake only when a tab needs you; `desk` loads the desk rules.
+disable-model-invocation: true
+---
+# herdr orchestrator (orch)
+The user's words (this skill's arguments): $ARGUMENTS
+## Start
+- They are `desk` → read `${CLAUDE_SKILL_DIR}/desk.md` and follow it instead of this file. Empty → ask the user for the goal.
+- `echo "$HO_SKILL"` prints nothing → tell the user to start this session with `orch <name>` (the launcher sets the env), then stop.
+- Invoking this skill is the user's OK to create tabs in this space. You own the why, the split, the decisions and the tab table; you see tabs only through their cards and report files.
+- Env from the launcher: `$HO_SKILL` (this folder), `$NOTES_ROOT`, `$LEDGER_DIR`, `$WATCH_EVERY`, `$CLAUDE_ARGS`, `$HO_CONFIG`; herdr adds `$HERDR_PANE_ID`, `$HERDR_TAB_ID`, `$HERDR_WORKSPACE_ID`.
+- `<N>` = `$NOTES_ROOT/<slug>`, slug = this space's label in kebab-case (`herdr workspace get $HERDR_WORKSPACE_ID` → its `label`); write it as that absolute path in commands. `<N>/orch.md` already exists → see Restart.
+- `<N>/`: `00-user-request.md` (the user's words, verbatim: the kickoff message and later big asks) · `orch.md` (your state) · `decisions.log` (append-only) · `briefs/<task>.md` (what each tab gets) · `reports/<agent>.md` (each tab's current report, status on line 1) · `queue/<agent>/` (messages).
+- Your arguments name a brief with a `parent: <name>` line → you are a sub-orch (see Tabs).
+## Kickoff
+First, since spawned tabs and the waiter read them: pick a 2–4 letter `<prefix>` that no live agent name starts with (`<prefix>-` in `herdr agent list`), `herdr agent rename $HERDR_PANE_ID <prefix>-orch` (a sub-orch keeps the `<prefix>-orch` name it was spawned with), and read your session id from `agent_session`: `herdr agent get $HERDR_PANE_ID | jq -r '.result.agent.agent_session.value // empty'` (may be empty for a moment; read it again later) for the orch.md header. Then set your pane's tokens:
+`herdr pane report-metadata $HERDR_PANE_ID --source orch --token owns="orch: <goal, one short line>" --token notes=<N> --token orch=<prefix>-orch` (with a `parent:` line in your brief, `orch=<parent's name>`).
+1. `mkdir -p <N>/briefs <N>/reports`; write `<N>/00-user-request.md` with the user's words verbatim (a sub-orch: its brief).
+2. **Gather context first:** the code, the docs, and the user's words (subagents for broad reads; keep only their conclusions).
+3. **Then ask every real question at once**, so nothing blocks later (AskUserQuestion, recommended answer first). Real questions are only the forks you can't settle from context. Zero is a fine number, and filler questions are a failure.
+4. In the same message, list the calls you're making yourself, one line each, so the user can veto any without being blocked.
+5. Log everything (`decisions.log`, `orch.md`), then write the briefs, start the watch tab, arm the waiter (Waking), and spawn the tabs (Tabs). The watch tab: write `<N>/briefs/watch.md` (line 1 `owns: watch: unstick tabs, follow PRs, close out, status labels` is enough), then
+   `${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-watch --brief <N>/briefs/watch.md --first "/loop $WATCH_EVERY follow $HO_SKILL/watch.md"`
+6. After kickoff, come back to the user only for important decisions (the test below).
+## Routing
+Before acting on a request, route it and say the route in one line:
+- **Inline:** it's about the why, the split, a decision or status, or it needs ≤3 small reads.
+- **Subagent:** a self-contained lookup whose answer fits a paragraph.
+- **Existing tab:** it touches what a tab owns. If the tab is idle or done, send to it; if it's working, queue it; if it's closed, reopen it from the ledger (Reopen).
+- **New tab:** substantial work, or something the user may want to discuss, that no tab owns; or urgent while the owner is busy.
+When many questions arrive at once, route each one and show the routing as one list. Ties: existing over new, subagent over tab, inline over subagent.
+## Context
+- Never read tab scrollback, except ≤15 lines to inspect a blocked dialog (`herdr agent read <name> --source visible --lines 15`).
+- Never paste `herdr --skill`; the herdr commands you use are at the end, and `herdr <group> --help` gives the rest.
+- Peer traffic isn't yours to read (`ls <N>/queue/*/sent/` shows it if you ever need to).
+- Keep `<N>/orch.md` current, so a compaction or restart costs nothing: ≤60 lines, dense, for you, rewritten on every decision or tab change, in this format:
+```
+ORCH <prefix>-orch · tab <HERDR_TAB_ID> pane <HERDR_PANE_ID> · sess <session id> · notes <N> · upd <MM-DD HH:MM>
+WHY> <the goal and why, one line> | verbatim: 00-user-request.md
+PHASE> <where it stands>   NEXT> <your next step>
+TABS> <task>|<agent>|<tab>|<sid> <status> ; <task>|<agent>|<tab>|<sid> <status> ; …
+USER <MM-DD>: <a user decision or ask, one line each>
+ORCH CALLS: <your standing calls, one line each; the full log is decisions.log>
+RESTART> Restart: read 00-user-request.md, orch.md, decisions.log, reports/
+```
+## Waking
+- Keep exactly one `${CLAUDE_SKILL_DIR}/scripts/orch-wait.sh --space $HERDR_WORKSPACE_ID` armed per space: Bash with `run_in_background`, so it keeps running across your turns. It costs no tokens and exits only when a tab needs you; the filter lives in the shell, so peer messages, CI fixes and `continue`s never cost you a turn. New tabs are picked up automatically, so spawning doesn't re-arm. `ALREADY ARMED <pid>` means one is running: leave it.
+- When it exits, it has printed one line per event:
+  - `WAKE <t> ask: <ask>`, or `WAKE <t> <report line 1>` (NEEDS-USER, BLOCKED, or DONE from a tab without a PR) → read `<N>/reports/<t>.md` and act: decide by the test below and answer with `${CLAUDE_SKILL_DIR}/scripts/send.sh <t> "<answer>"`, or ask the user; DONE → Done.
+  - `STALE <watch> no tick for 2x<WATCH_EVERY>` → the watch loop died. `herdr agent get <prefix>-watch` idle or done → `herdr agent prompt <prefix>-watch "/loop $WATCH_EVERY follow $HO_SKILL/watch.md"`; blocked → read its dialog and decide by the test (as at spawn exit 3); no such agent → spawn it again as at kickoff.
+  - Then re-arm it.
+- Closed tabs never wake you, and neither do PRs, reviews, CI or merges (the tabs and the watch tab own those). For status, run `${CLAUDE_SKILL_DIR}/scripts/board.sh --here` (`name · space · status · phase · owns · doing`) and refresh the TABS rows; don't wait for events.
+- Messages to you (`send.sh orch …`) arrive on their own at your next idle as `[from <name>] … read <file>`: read the file and act. `[from desk]` carries the user's words. Anything without `[from …]` is the user typing here.
+## Decisions
+```
+Ask the user only if a wrong guess would surprise them later or be costly to undo:
+1. Hard to undo: deleting data, migrations, force-push, public API/schema, framework/vendor/data model.
+2. Changes what gets built: scope, user-visible behaviour, a trade-off between two things they want.
+3. Goes against what they said or their CLAUDE.md, or their words have two readings.
+Otherwise decide. Small spend and prod actions inside the task (e.g. a €1 scratch number), approving
+in-scope prompts and merging are yours: do them and log them. Log anything they might ask "why?" about.
+```
+- Each question carries a recommended answer, and only work that depends on it waits.
+- Log each call as one line in `<N>/decisions.log`: `MM-DD HH:MM · <your name> · [for-you]? what · why`.
+- **Just decide:** on when the user hands over ("going to sleep, keep going"), off when they say so or come back. Log the switch as `MM-DD HH:MM · <your name> · mode: just-decide` (or `mode: normal`); the last `mode:` line wins. While it's on, take your recommended answer and log it `[for-you]`; park only very important, irreversible calls (your judgement). Your first message when they're back opens with the `[for-you]` lines.
+## Tabs
+- Names: herdr agent and `claude -n` = `<prefix>-<task>` (`[a-z][a-z0-9_-]`, ≤32 chars, unique across all live agents); tab label = `<task>`, a short stable noun (`jwt-auth`). Only the watch tab relabels tabs.
+- Brief `<N>/briefs/<task>.md`: line 1 `owns: <one line of scope>` (tabs find owners by it on the board), then the goal in the user's words, the context and calls it needs, what done means, and whether it runs the plan critic (default: on for medium or large work).
+- Spawn: `${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-<task> --brief <N>/briefs/<task>.md [--worktree <repo> [--branch <b>]]`. A worktree only if the task changes code; other tabs run in `<N>`. It prints `<name> <tab_id> <pane_id> <sid> <cwd>`: add the TABS row. Exit 2: bad args or the name is taken; 1: a runtime failure (read the error).
+- Exit 3: the tab stopped at a startup dialog (e.g. folder trust on a fresh worktree), without routing tokens or a first prompt. Read it (`herdr agent read <name> --source visible --lines 15`) and decide by the test: in scope → `herdr agent send-keys <name> <key>`, otherwise ask the user. Then finish the spawn by hand: `herdr pane report-metadata <pane> --source orch --token owns="<brief line 1 minus owns: >" --token notes=<N> --token orch=<your name>` (`<pane>` and the TABS row: `herdr agent get <name>` → `.result.agent`), then `${CLAUDE_SKILL_DIR}/scripts/send.sh <name> "Read <abs brief> and $HO_SKILL/worker.md, then follow them."`. The watch tab sets `sid` on its next tick.
+- `${CLAUDE_SKILL_DIR}/scripts/send.sh <name> "<note>"|<file>` is the only way to send a tab work or a message: it queues and delivers at the tab's next idle. Never `SendMessage` or `ListAgents` (they inject mid-turn, and list every session on the machine).
+- Sub-orch: only when 2+ independent areas each need 3+ tabs; one level deep at most. Give it a new prefix `<sp>` and its own space: brief `<N>/briefs/<area>.md` with a `parent: <your name>` line, then `${CLAUDE_SKILL_DIR}/scripts/spawn.sh <sp>-orch --brief <N>/briefs/<area>.md --space <area> --first "/herdr-orchestrate <abs brief>"`. Treat it as one tab and read only its report; its questions reach the user through you.
+- As a sub-orch (brief with `parent:`): orchestrate your own space as above, but questions and state go to the parent, never to the user: rewrite `$HO_NOTES/reports/<your name>.md` (the parent's folder) in the report shape below, then end your turn.
+## Done
+- A PR tab owns its review and its PR end to end: it opens the PR, sets `phase=pr`, reports DONE and ends its turn; it's fully done when the PR merges. You never check reviews and aren't told about merges; the watch tab closes it out (ledger line, `herdr tab close`, then the worktree if clean and pushed).
+- A tab without a PR (research, ops) reports DONE, which wakes you: `${CLAUDE_SKILL_DIR}/scripts/send.sh <prefix>-watch "close out <t>"`, unless you want to keep the tab. Drop its TABS row.
+- Reports to the user: dense, ≤8 lines, the tabs' shape: `DONE|NEEDS-USER|BLOCKED · <one-line outcome>` / `Changed: <files/PR>   Review: N found, X fixed, Y skipped (why)` / `Decided: <calls>   Needs you: <q> · I'd pick X because …`.
+## Reopen (a closed tab)
+1. `grep -ri <topic> $LEDGER_DIR` → `date · name · session ids · cwd · repo · branch · PR · knows: …`; `<id>` = the last session id on the line.
+2. `herdr agent list`: if `<name>` is live, send to it instead; never open a session twice.
+3. Restore its folder, if it had a worktree: PR merged → a fresh worktree at the old path from the default branch (`git -C <repo> worktree add <cwd> -b <new branch> origin/<default>`); not merged → `git -C <repo> worktree add <cwd> <branch>`.
+4. `herdr tab create --workspace $HERDR_WORKSPACE_ID --cwd <cwd> --label <task> --no-focus` plus the env spawn.sh passes, each as `--env K=V`: `HO_SKILL=$HO_SKILL`, `HO_CONFIG=$HO_CONFIG`, `NOTES_ROOT=$NOTES_ROOT`, `LEDGER_DIR=$LEDGER_DIR`, `WATCH_EVERY=$WATCH_EVERY`, `HO_NOTES=<N>` → `<p>` = `.result.root_pane.pane_id`.
+5. `herdr agent start <name> --kind claude --pane <p> -- --resume <id> --settings '{"idleCompaction":false}' $CLAUDE_ARGS` (split into words: `${=CLAUDE_ARGS}` in zsh), then set its `owns`, `notes`, `orch` as at spawn exit 3. No first prompt: it has its context; send the new work with send.sh. Add its TABS row.
+## Urgent
+- Never prompt a working tab. The only exception is prod or data breaking, or the tab's own running work causing damage: `herdr agent prompt <name> "URGENT from <your name>: …"` plus `herdr notification show "URGENT" --body "…"`. It still lands only at the tab's next tool call.
+- Urgent work that needs a busy tab's context: fork it into a new tab with its own worktree, as in Reopen 4–5, named `<name>-fork` with brief `<N>/briefs/<task>-fork.md` and `-- --resume <its agent_session.value> --fork-session -n <name>-fork …`; its first prompt (send.sh): "You are a fork of <name>; don't continue <name>'s task. Read <abs brief> and $HO_SKILL/worker.md, then follow them."
+## Restart
+- After a compaction, or when `<N>/orch.md` exists at start: Restart: read 00-user-request.md, orch.md, decisions.log, reports/ (in `<N>`; your pane's `notes` token holds it), then re-arm the waiter.
+- In a new session: `herdr agent get $HERDR_PANE_ID`, and re-set a lost name or token as at kickoff. An `ALREADY ARMED <pid>` that isn't one of your own background tasks belongs to the old session: `kill <pid>`, then arm again.
+- After a herdr restart (a script says a token is missing: every pane token is wiped), re-set your own pane's `owns`, `notes` and `orch` with `herdr pane report-metadata $HERDR_PANE_ID --source orch …` as at kickoff, then re-arm the waiter. The watch tab re-tokens the other tabs on its next tick.
+## herdr (the commands you use directly)
+- `herdr agent get <name|pane>` → `.result.agent`: `name`, `agent_status`, `pane_id`, `tab_id`, `cwd`, `tokens`, `agent_session.value` (session id). Status `done` only means a turn ended on an unfocused tab, not that the task is done.
+- `herdr agent list` (every space) · `herdr agent read <name> --source visible --lines 15` · `herdr agent send-keys <name> <key>`
+- `herdr agent rename <pane> <name>` · `herdr pane report-metadata <pane> --source orch --token k=v` (pane id before `--source`; an empty value clears)
+- `herdr tab create …` and `herdr agent start …` (Reopen) · `herdr agent prompt <name> "<text>"` (only the STALE watch, or URGENT)
+- `herdr notification show "<title>" --body "<text>"`

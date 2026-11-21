@@ -1,4 +1,4 @@
-# Checks on the tab prompts in skill/*.md: line budgets, the phrases the method depends on, and paths.
+# Checks on the prompts in skill/*.md: line budgets, the phrases the method depends on, and paths.
 SK=$HO_REPO/skill
 
 _budget() {   # <file> <max lines>
@@ -27,6 +27,8 @@ t_prompt_budgets() {
   _budget worker.md 25
   _budget critic.md 15
   _budget watch.md 25
+  _budget SKILL.md 120
+  _budget desk.md 20
 }
 
 t_worker_phrases() {
@@ -112,6 +114,92 @@ EOF
 plan.*code.*review.*pr.*wait.*ask.*stuck.*done
 EOF
   _full_script_paths watch.md
+}
+
+t_skill_frontmatter() {   # line 1 is ---; the block up to the closing --- names the skill and blocks model invocation
+  local fm p
+  [ -f "$SK/SKILL.md" ] || { echo "missing skill/SKILL.md" >&2; exit 1; }
+  [ "$(head -n 1 "$SK/SKILL.md")" = --- ] || { echo "skill/SKILL.md line 1 is not ---" >&2; exit 1; }
+  fm=$(sed -n '2,/^---$/p' "$SK/SKILL.md")
+  [ "$(printf '%s\n' "$fm" | tail -n 1)" = --- ] || { echo "skill/SKILL.md frontmatter has no closing ---" >&2; exit 1; }
+  for p in 'name: herdr-orchestrate' 'disable-model-invocation: true'; do
+    printf '%s\n' "$fm" | grep -qxF -- "$p" || { echo "skill/SKILL.md frontmatter lacks: $p" >&2; exit 1; }
+  done
+  printf '%s\n' "$fm" | grep -q '^description: .' || { echo "skill/SKILL.md frontmatter lacks a description" >&2; exit 1; }
+}
+
+_decision_lines() {   # design §5.6 decisions test, verbatim
+  cat <<'EOF'
+Ask the user only if a wrong guess would surprise them later or be costly to undo:
+1. Hard to undo: deleting data, migrations, force-push, public API/schema, framework/vendor/data model.
+2. Changes what gets built: scope, user-visible behaviour, a trade-off between two things they want.
+3. Goes against what they said or their CLAUDE.md, or their words have two readings.
+Otherwise decide. Small spend and prod actions inside the task (e.g. a €1 scratch number), approving
+in-scope prompts and merging are yours: do them and log them. Log anything they might ask "why?" about.
+EOF
+}
+
+t_skill_phrases() {
+  _phrases SKILL.md F <<'EOF'
+$ARGUMENTS
+${CLAUDE_SKILL_DIR}/desk.md
+HO_SKILL
+orch <name>
+user's OK to create tabs
+00-user-request.md
+decisions.log
+briefs/
+reports/
+AskUserQuestion
+herdr agent rename
+--source orch
+parent:
+/loop $WATCH_EVERY follow $HO_SKILL/watch.md
+mode:
+[for-you]
+Inline:
+Subagent:
+Existing tab:
+New tab:
+Ties: existing over new, subagent over tab, inline over subagent.
+Never read tab scrollback
+orch-wait.sh --space
+run_in_background
+WAKE
+STALE
+ALREADY ARMED
+${CLAUDE_SKILL_DIR}/scripts/spawn.sh
+${CLAUDE_SKILL_DIR}/scripts/send.sh
+${CLAUDE_SKILL_DIR}/scripts/board.sh
+Never prompt a working tab
+$LEDGER_DIR
+--resume
+--fork-session
+Restart: read 00-user-request.md, orch.md, decisions.log, reports/
+herdr restart
+herdr --skill
+EOF
+  _phrases SKILL.md xF <<EOF
+$(_decision_lines)
+EOF
+  ! grep -qF GONE "$SK/SKILL.md" || { echo "skill/SKILL.md names GONE; orch-wait.sh has no such event" >&2; exit 1; }
+}
+
+t_desk_phrases() {
+  _phrases desk.md F <<'EOF'
+herdr agent rename $HERDR_PANE_ID desk
+$HO_SKILL/scripts/board.sh
+$HO_SKILL/scripts/send.sh
+verbatim
+/clear
+$LEDGER_DIR
+decisions.log
+orch.md
+reports/
+scrollback
+orch:
+EOF
+  _full_script_paths desk.md
 }
 
 t_prompt_paths_exist() {   # every $HO_SKILL/<path> and ${CLAUDE_SKILL_DIR}/<path> names a real skill/<path>
