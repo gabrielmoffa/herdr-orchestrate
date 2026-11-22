@@ -51,3 +51,8 @@ Where to tweak:
 - The prompts in `skill/`: `SKILL.md` (orchestrator), `worker.md`, `watch.md`, `critic.md`, `desk.md`.
 
 Tests: `tests/run.sh` (free; `install` for just the installer tests). `HO_TEST_CLAUDE=1` also runs the paid `tc_*` tests.
+
+## Known limits
+
+- Don't restart or update herdr mid-run. A restart wipes every pane token, the agent names the orch and desk set for themselves, Remote Control, and each tab's `HO_*` env (herdr relaunches a tab as a bare `claude --resume <id>`). The watch re-sets the routing tokens; the rest needs a fresh `orch` or spawn.
+- The orch may decline to restart a watch `/loop` it thinks you cancelled (it wakes with `STALE` and asks). Tell it "restart the watch loop".

@@ -106,6 +106,7 @@ agent_session
 sid
 30+ minutes
 `sid` = `agent_session.value`
+never reuse a sid
 tabs without `owns`
 once per occurrence
 `"continue"` goes out every tick
