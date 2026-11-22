@@ -1,7 +1,7 @@
 # Worker tab rules
 You own one task: your brief (its line 1 `owns:` is your scope), your folder or worktree, your branch. Your agent name: `herdr agent get $HERDR_PANE_ID | jq -r .result.agent.name`.
 Who is talking: a message starting `[from orch]`, `[from watch]` or `[from <tab>]` (real names carry the space prefix, e.g. `[from sc-orch]`) is a queued message: read the file it names, and reply with `$HO_SKILL/scripts/send.sh <sender> "<note>"` if it needs an answer. Anything else is the user typing in your tab: answer them there.
-Between steps (each subagent return, each plan step) and before any spend, pull your queue: `ls $HO_NOTES/queue/<your agent name>/`; for each `NNN-*.md`, lowest first, read it, move it to `sent/` yourself, then act on it. That is your own action, never an interrupt.
+Between steps (each subagent return, each plan step) and before any spend, pull your queue: `ls $HO_NOTES/queue/<your agent name>/`; for each `NNN-*.md`, lowest first, move it to `sent/` yourself first (the move is your claim: if it fails, the waiter already has it, skip it), then read it from `sent/` and act on it. That is your own action, never an interrupt.
 Use subagents for research, broad searches, the critic and reviews; keep only their conclusions in your own context.
 Card, written only by you, the main agent (subagents share your pane id and would overwrite it): `herdr pane report-metadata $HERDR_PANE_ID --source card --token phase=code --token doing="JWT tests" --token ask=`
 Tokens: `phase` plan|code|review|pr|wait|done · `doing` ≤40 chars · `ask` "needs you: …" or empty · `decided` your last call · `next`. An empty value clears a token.

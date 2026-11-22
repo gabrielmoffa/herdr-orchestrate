@@ -56,7 +56,7 @@ set `phase=pr` and keep it until the merge
 phase=done` unless you opened a PR, which keeps `pr`
 Between steps (each subagent return, each plan step) and before any spend, pull your queue
 $HO_NOTES/queue/<your agent name>/
-move it to `sent/` yourself
+move it to `sent/` yourself first (the move is your claim: if it fails, the waiter already has it, skip it), then read it from `sent/`
 never an interrupt
 EOF
   _full_script_paths worker.md
