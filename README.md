@@ -37,7 +37,7 @@ To undo: delete the two symlinks, and copy each `settings.json.bak-<time>` and `
 
 1. Open a herdr space (a workspace) for the project. In its first tab run `orch <prefix>-orch` (prefix is 2 to 4 letters; plain `orch` also works), then type `/herdr-orchestrate <goal>`.
 2. The orchestrator asks its questions, then opens tabs with `spawn.sh`. You will see:
-   - a watch tab that wakes every `WATCH_EVERY` and sets tab labels to `<status>-<task>` (plan, code, review, pr, wait, ask, stuck, done);
+   - a watch tab that wakes every `WATCH_EVERY` and sets tab labels to `<task>:<status>`, e.g. `jwt-auth:code` (status: plan, code, review, pr, wait, ask, stuck, done);
    - a sidebar card per tab: the ask (amber), then what it is doing;
    - the status line inside each tab: `ask`, `phase`, `doing`, `decided`, `next`;
    - `skill/scripts/board.sh`: one line per orchestrated tab (`--here` limits it to the current space);

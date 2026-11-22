@@ -102,6 +102,8 @@ send.sh --kick
 notification show
 decisions.log
 herdr tab rename
+`herdr tab rename <tab_id> <task>:<status>`
+`jwt-auth:code`, `voice-pods:ask`, `desk-flow:stuck`
 one line per tab
 owns
 --source orch
@@ -212,6 +214,9 @@ send.sh <prefix>-watch "close out <t>"
 its report names none
 after `first prompt undelivered` the tab is live with its tokens
 "queued for <t>", never "told"
+`Still waiting on you:` line per open ask
+`<tab>: <q>, since HH:MM`
+never guessed
 ${CLAUDE_SKILL_DIR}/scripts/log.sh [--for-you] "<what> · <why>"
 Never type a time yourself
 log.sh "mode: just-decide · <why>"
