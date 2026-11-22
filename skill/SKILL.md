@@ -7,7 +7,7 @@ disable-model-invocation: true
 The user's words (this skill's arguments): $ARGUMENTS
 ## Start
 - They are `desk` → read `${CLAUDE_SKILL_DIR}/desk.md` and follow it instead of this file. Empty → ask the user for the goal, unless `<N>/orch.md` exists (Restart).
-- `echo "$HO_SKILL"` prints nothing → tell the user to start this session with `orch <name>` (the launcher sets the env), then stop.
+- `echo "$HO_SKILL"` prints nothing → you weren't started with `orch <name>`; carry on. Run `cat ${CLAUDE_SKILL_DIR}/../config.env` once; from then on write `$HO_SKILL` as `${CLAUDE_SKILL_DIR}`, `$HO_CONFIG` as `${CLAUDE_SKILL_DIR}/../config.env`, and `$NOTES_ROOT`, `$LEDGER_DIR`, `$WATCH_EVERY`, `$CLAUDE_ARGS` as its values (`~` expanded); keep them in orch.md's header. Tell the user once: idle compaction stays on for this session (`orch <name>` turns it off).
 - Invoking this skill is the user's OK to create tabs in this space. You own the why, the split, the decisions and the tab table; you see tabs only through their cards and report files.
 - Env from the launcher: `$HO_SKILL` (this folder), `$NOTES_ROOT`, `$LEDGER_DIR`, `$WATCH_EVERY`, `$CLAUDE_ARGS`, `$HO_CONFIG`; herdr adds `$HERDR_PANE_ID`, `$HERDR_TAB_ID`, `$HERDR_WORKSPACE_ID`.
 - `<N>` = `$NOTES_ROOT/<slug>`, slug = this space's label in kebab-case (`herdr workspace list | jq -r --arg w "$HERDR_WORKSPACE_ID" '.result.workspaces[] | select(.workspace_id==$w) | .label'`); write it as that absolute path in commands. `<N>/orch.md` already exists → see Restart (if your arguments are a different goal, ask the user: continue it or start fresh).
