@@ -140,6 +140,23 @@ tc_spawn_research_tab() {
   assert_eq "$HO_REPO/skill|$HOME/Desktop/repos/orch|10m|$root/notes/sp" "$(cat "$root/env.txt")"
 }
 
+tc_spawn_exit3_on_trust_dialog() {
+  local d before rc=0 out tab
+  d=$(mktemp -d /private/tmp/ho-trust.XXXXXX)
+  tmp_config 'CLAUDE_ARGS="--permission-mode auto --model haiku"'
+  _brief "$d" >/dev/null
+  before=$(_tabs)
+  out=$(_spawn ho-tr --brief "$d/briefs/b.md" 2>&1) || rc=$?
+  tab=$(herdr agent get ho-tr 2>/dev/null | jq -r '.result.agent.tab_id // empty') || true
+  [ -z "$tab" ] || echo "$tab" >> "$HO_TMP/tabs"
+  rm -rf "$d"
+  echo "$out" >&2
+  assert_eq 3 "$rc"
+  assert_eq "spawn.sh: ho-tr blocked at startup; inspect: herdr agent read ho-tr --source visible --lines 15" "$out"
+  assert_eq $((before + 1)) "$(_tabs)" "tab count"
+  assert_eq blocked "$(herdr agent get ho-tr | jq -r .result.agent.agent_status)"
+}
+
 tc_spawn_worktree_tab() {
   local root o out tab pane sid cwd f
   root=$(paid_root spawn)

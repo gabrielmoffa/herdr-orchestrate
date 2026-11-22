@@ -10,7 +10,7 @@ while [ -L "$_s" ]; do
 done
 . "$(cd -P "$(dirname "$_s")" && pwd -P)/lib.sh"
 
-die() { echo "spawn.sh: $*" >&2; exit "${2:-2}"; }
+die() { echo "spawn.sh: $1" >&2; exit "${2:-2}"; }
 
 [ $# -ge 1 ] || die "usage: spawn.sh <name> --brief <file> [--first <text>] [--worktree <repo> [--branch <b>]] [--space <label>]"
 name=$1; shift
@@ -88,14 +88,19 @@ fi
 sid=$(uuidgen | tr A-Z a-z)
 read -ra extra <<<"${CLAUDE_ARGS:-}"
 rc=0
+errf=$(mktemp)
 out=$(herdr agent start "$name" --kind claude --pane "$pane" --timeout 60000 -- \
-  -n "$name" --session-id "$sid" --settings '{"idleCompaction":false}' ${extra[@]+"${extra[@]}"}) || rc=$?
+  -n "$name" --session-id "$sid" --settings '{"idleCompaction":false}' ${extra[@]+"${extra[@]}"} 2>"$errf") || rc=$?
 if [ "$rc" != 0 ]; then
-  if [ "$(jq -r '.error.code // empty' <<<"$out" 2>/dev/null)" = agent_not_ready ]; then
+  # herdr prints the error JSON on stderr (some versions on stdout): look in both
+  code=$({ printf '%s\n' "$out"; cat "$errf"; } | jq -R -r 'fromjson? | .error.code // empty' 2>/dev/null | head -n1) || true
+  err=$(cat "$errf"); rm -f "$errf"
+  if [ "$code" = agent_not_ready ]; then
     die "$name blocked at startup; inspect: herdr agent read $name --source visible --lines 15" 3
   fi
-  rollback; die "agent start failed: $out" 1
+  rollback; die "agent start failed: $out$err" 1
 fi
+rm -f "$errf"
 
 # 5. tokens
 ho_set_tokens "$pane" orch "owns=$owns" "notes=$notes" "orch=$(ho_me)" "sid=$sid"
