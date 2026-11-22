@@ -117,6 +117,10 @@ once per occurrence
 mkdir -p "$LEDGER_DIR"
 no `phase` token on a worktree tab
 undelivered <file>
+Pending notes: `ls $HO_NOTES/queue/<t>/`
+skip this close-out this tick
+undelivered to <t> (closed): <file path>
+`<sender>` = the `-<from>.md` part
 EOF
   _phrases watch.md E <<'EOF'
 plan.*code.*review.*pr.*wait.*ask.*stuck.*done

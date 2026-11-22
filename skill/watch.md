@@ -14,6 +14,7 @@ You are `<P>-watch` (`herdr agent get $HERDR_PANE_ID | jq -r .result.agent.name`
   Only when it differs from the current label (`herdr tab get <tab_id>` → `.result.tab.label`): `herdr tab rename <tab_id> <status>-<task>`.
 4. Queues: each `$HO_NOTES/queue/<t>/` holding `NNN-*.md` files → `$HO_SKILL/scripts/send.sh --kick <t>` (a no-op while its waiter is alive). Each `UNDELIVERED-*` file there → `$HO_SKILL/scripts/send.sh orch "<t>: undelivered <file>"`, once per file.
 Close-out, on a merge or when the orch asks (a queued "close out <t>"), in order, with the `agent get` facts read first:
+  0. Pending notes: `ls $HO_NOTES/queue/<t>/` (`<t>`'s notes folder) for `NNN-*.md`. Idle or done → `$HO_SKILL/scripts/send.sh --kick <t>` and skip this close-out this tick (it retries next tick). If it must close anyway → per note, `$HO_SKILL/scripts/send.sh <sender> "undelivered to <t> (closed): <file path>"` (`<sender>` = the `-<from>.md` part of the file name), then go on.
   1. `mkdir -p "$LEDGER_DIR"`, then append to `$LEDGER_DIR/<basename of $HO_NOTES>.md`: `date · name · session ids · cwd · repo · branch · PR · knows: <one line>` (ids: the `sid` token, plus `agent_session.value` if it differs).
   2. `herdr tab close <tab_id>`.
   3. If it had a worktree (cwd isn't `$HO_NOTES`): `git -C <cwd> worktree remove <cwd>`, only if the tree is clean and pushed; otherwise leave it and say so.
