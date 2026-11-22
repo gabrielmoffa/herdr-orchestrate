@@ -54,6 +54,10 @@ subagent
 never `--fix`
 set `phase=pr` and keep it until the merge
 phase=done` unless you opened a PR, which keeps `pr`
+Between steps (each subagent return, each plan step) and before any spend, pull your queue
+$HO_NOTES/queue/<your agent name>/
+move it to `sent/` yourself
+never an interrupt
 EOF
   _full_script_paths worker.md
 }
@@ -196,6 +200,7 @@ herdr --skill
 send.sh <prefix>-watch "close out <t>"
 its report names none
 after `first prompt undelivered` the tab is live with its tokens
+"queued for <t>", never "told"
 EOF
   _phrases SKILL.md xF <<EOF
 $(_decision_lines)

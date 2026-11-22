@@ -71,7 +71,7 @@ waiter() {   # <to>
     done
     base=${f##*/}
     s=$q/sent/$base
-    mv "$f" "$s"
+    mv "$f" "$s" 2>/dev/null || { [ -e "$f" ] && exit 1; continue; }   # gone = the tab pulled it itself: skip
     from=${base#???-}; from=${from%.md}
     rc=0
     ho_deliver "$to" "[from $from] New message, not a reply to anything you asked: read $s" || rc=$?

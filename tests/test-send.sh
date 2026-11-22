@@ -208,3 +208,31 @@ t_kick_ignores_live_unrelated_pid() {
   kill "$sp" 2>/dev/null || true
   eventually 5 _inbox_has "$R" 1
 }
+
+t_waiter_skips_note_pulled_by_tab() {
+  _setup
+  fake_state "$R" working
+  _send ho-r hi >/dev/null
+  local w; w=$(cat "$Q/.waiter")
+  mv "$Q/001-ho-s.md" "$Q/sent/001-ho-s.md"   # the tab pulled it itself
+  fake_state "$R" idle
+  eventually 10 _dead "$w"
+  _no_waiter
+  sleep 1
+  assert_eq 0 "$(_inbox_lines "$R")"
+  assert_file "$Q/sent/001-ho-s.md"
+  _no_pending
+}
+
+t_waiter_goes_on_after_pulled_note() {
+  _setup
+  fake_state "$R" working
+  _send ho-r a >/dev/null
+  _send ho-r b >/dev/null
+  mv "$Q/001-ho-s.md" "$Q/sent/001-ho-s.md"
+  fake_state "$R" idle
+  eventually 10 _inbox_has "$R" 1
+  assert_eq "$(_ptr ho-s "$Q/sent/002-ho-s.md")" "$(cat "$(inbox_of "$R")")"
+  assert_file "$Q/sent/001-ho-s.md"
+  eventually 5 _no_waiter
+}
