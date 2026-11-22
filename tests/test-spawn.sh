@@ -41,21 +41,6 @@ t_orch_launcher_named() {
   assert_eq sc-orch "$out"
 }
 
-t_orch_launcher_desk() {
-  tmp_config
-  local out; out=$(PATH=$HO_REPO/tests/bin-claude:$PATH "$ORCH" desk)
-  assert_eq "-n
-desk
---remote-control
-desk
---settings
-$SETTINGS
---permission-mode
-auto
-/herdr-orchestrate desk
-HO_SKILL=$HO_REPO/skill" "$out"
-}
-
 t_orch_launcher_bad_name() {
   tmp_config
   assert_exit 2 env PATH="$HO_REPO/tests/bin-claude:$PATH" "$ORCH" Bad
@@ -80,6 +65,7 @@ t_spawn_validation() {
   assert_exit 2 _spawn ho-m --brief "$n/briefs/missing.md"
   assert_exit 2 _spawn ho-m --brief "$nobrief"
   assert_exit 2 "$SPAWN" ho-m --brief "$b"
+  assert_exit 2 _spawn ho-m -- --brief "$b"   # after `--` every word is claude's
   assert_eq "$before" "$(_tabs)" "tab count"
 }
 
@@ -110,6 +96,30 @@ t_spawn_rolls_back_on_start_failure() {
   assert_no_file "$r/toy-rb"
   assert_eq "" "$(git -C "$r/toy" branch --list rb)"
   assert_eq "" "$(git -C "$r/toy" worktree list | grep toy-rb || true)"
+}
+
+t_spawn_passes_claude_args() {   # `-- <args>` reach `agent start` after CLAUDE_ARGS, one argv element each
+  tmp_config
+  local n b bin real before rc=0
+  n=$(mktemp -d "$HO_TMP/notes.XXXXXX"); b=$(_brief "$n")
+  bin=$(mktemp -d "$HO_TMP/bin.XXXXXX"); real=$(command -v herdr)
+  # herdr shim: records `agent start`'s argv and fails it like a claude that exits at once; the rest is the real herdr
+  cat > "$bin/herdr" <<EOF
+#!/usr/bin/env bash
+if [ "\${1:-} \${2:-}" = "agent start" ]; then printf '%s\n' "\$@" > "$bin/argv"; echo '{"error":{"code":"timeout"}}'; exit 1; fi
+exec "$real" "\$@"
+EOF
+  chmod +x "$bin/herdr"
+  before=$(_tabs)
+  PATH=$bin:$PATH HERDR_WORKSPACE_ID=$HO_WS "$SPAWN" ho-ca --brief "$b" -- --remote-control "ml desk" >/dev/null 2>&1 || rc=$?
+  assert_eq 1 "$rc"
+  assert_eq "$before" "$(_tabs)" "tab count"
+  assert_eq "--settings
+$SETTINGS
+--permission-mode
+auto
+--remote-control
+ml desk" "$(tail -n 6 "$bin/argv")"
 }
 
 _has_session() { [ "$(herdr agent get "$1" | jq -r '.result.agent.agent_session.value // empty')" = "$2" ]; }

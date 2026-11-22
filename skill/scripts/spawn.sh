@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# spawn.sh <name> --brief <file> [--first "<text>"] [--worktree <repo> [--branch <b>]] [--space <label>]
+# spawn.sh <name> --brief <file> [--first "<text>"] [--worktree <repo> [--branch <b>]] [--space <label>] [-- <claude args...>]
 # Opens a tab, starts claude in it, sets the routing tokens, sends the first prompt.
+# Words after `--` go to claude after $CLAUDE_ARGS, one argument each (e.g. -- --remote-control "ml desk").
 # Prints: <name> <tab_id> <pane_id> <sid> <cwd>
 set -euo pipefail
 _s=${BASH_SOURCE[0]}
@@ -12,10 +13,11 @@ done
 
 die() { echo "spawn.sh: $1" >&2; exit "${2:-2}"; }
 
-[ $# -ge 1 ] || die "usage: spawn.sh <name> --brief <file> [--first <text>] [--worktree <repo> [--branch <b>]] [--space <label>]"
+[ $# -ge 1 ] || die "usage: spawn.sh <name> --brief <file> [--first <text>] [--worktree <repo> [--branch <b>]] [--space <label>] [-- <claude args>]"
 name=$1; shift
-brief= first= repo= branch= space=
+brief= first= repo= branch= space= cargs=()
 while [ $# -gt 0 ]; do
+  if [ "$1" = -- ]; then shift; cargs=("$@"); break; fi
   [ $# -ge 2 ] || die "$1 needs a value"
   case $1 in
     --brief) brief=$2 ;;
@@ -90,7 +92,7 @@ read -ra extra <<<"${CLAUDE_ARGS:-}"
 rc=0
 errf=$(mktemp)
 out=$(herdr agent start "$name" --kind claude --pane "$pane" --timeout 60000 -- \
-  -n "$name" --session-id "$sid" --settings '{"idleCompaction":false}' ${extra[@]+"${extra[@]}"} 2>"$errf") || rc=$?
+  -n "$name" --session-id "$sid" --settings '{"idleCompaction":false}' ${extra[@]+"${extra[@]}"} ${cargs[@]+"${cargs[@]}"} 2>"$errf") || rc=$?
 if [ "$rc" != 0 ]; then
   # herdr prints the error JSON on stderr (some versions on stdout): look in both
   code=$({ printf '%s\n' "$out"; cat "$errf"; } | jq -R -r 'fromjson? | .error.code // empty' 2>/dev/null | head -n1) || true

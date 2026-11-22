@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# orch [name|desk]   start the orchestrator Claude (desk = the remote-controlled desk session)
+# orch [name]   start the orchestrator Claude
 set -euo pipefail
 _s=${BASH_SOURCE[0]}
 while [ -L "$_s" ]; do
@@ -13,7 +13,4 @@ ho_valid_name "$name" || { echo "orch: bad name '$name'" >&2; exit 2; }
 ho_load_config
 read -ra extra <<<"${CLAUDE_ARGS:-}"
 settings='{"idleCompaction":false}'
-if [ "$name" = desk ]; then
-  exec claude -n desk --remote-control desk --settings "$settings" ${extra[@]+"${extra[@]}"} "/herdr-orchestrate desk"
-fi
 exec claude -n "$name" --settings "$settings" ${extra[@]+"${extra[@]}"}

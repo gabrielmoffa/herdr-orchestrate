@@ -130,6 +130,8 @@ minus its leading `NNN-` and trailing `.md`
 in the orch note instead
 $HO_SKILL/scripts/log.sh "<what> · <why>"
 never type a time
+and the desk's (`<P>-desk`
+never approve, label or close it out
 EOF
   _phrases watch.md E <<'EOF'
 plan.*code.*review.*pr.*wait.*ask.*stuck.*done
@@ -220,6 +222,11 @@ never guessed
 ${CLAUDE_SKILL_DIR}/scripts/log.sh [--for-you] "<what> · <why>"
 Never type a time yourself
 log.sh "mode: just-decide · <why>"
+`${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-desk --brief <N>/briefs/desk.md --first "/herdr-orchestrate desk" -- --remote-control "<space label> desk"`
+line 1 `owns: desk: the user's phone desk for <space label>; send it no work`
+a sub-orch has no desk
+`<prefix>-desk` missing from `herdr agent list`
+`[from <prefix>-desk]` carries the user's words
 EOF
   _phrases SKILL.md xF <<EOF
 $(_decision_lines)
@@ -230,18 +237,28 @@ EOF
 
 t_desk_phrases() {
   _phrases desk.md F <<'EOF'
-herdr agent rename $HERDR_PANE_ID desk
-$HO_SKILL/scripts/board.sh
+`<prefix>-desk`
+This space only
+$HO_SKILL/scripts/board.sh --here
+$HO_NOTES
 $HO_SKILL/scripts/send.sh
+$HO_SKILL/scripts/send.sh orch "<the user's words, verbatim>"
 verbatim
+never decide for the orch
+never open tabs
+Never prompt a working tab
 /clear
-$LEDGER_DIR
+`/herdr-orchestrate desk` reloads these rules
+$LEDGER_DIR/<basename of $HO_NOTES>.md
 decisions.log
 orch.md
 reports/
 scrollback
 orch:
+don't wait for a reply
+`[from <name>] … read <file>`
 EOF
+  ! grep -qF 'herdr agent rename' "$SK/desk.md" || { echo "skill/desk.md renames itself; spawn.sh names it" >&2; exit 1; }
   _full_script_paths desk.md
 }
 

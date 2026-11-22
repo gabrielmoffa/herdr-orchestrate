@@ -20,8 +20,10 @@ First, since spawned tabs and the waiter read them: pick a 2–4 letter `<prefix
 2. **Gather context first:** the code, the docs, and the user's words (subagents for broad reads; keep only their conclusions).
 3. **Then ask every real question at once**, so nothing blocks later (AskUserQuestion, recommended answer first). Real questions are only the forks you can't settle from context. Zero is a fine number, and filler questions are a failure.
 4. In the same message, list the calls you're making yourself, one line each, so the user can veto any without being blocked.
-5. Log everything (`log.sh`, `orch.md`), then write the briefs, start the watch tab, arm the waiter (Waking), and spawn the tabs (Tabs). The watch tab: write `<N>/briefs/watch.md` (line 1 `owns: watch: unstick tabs, follow PRs, close out, status labels` is enough), then
+5. Log everything (`log.sh`, `orch.md`), then write the briefs, start the watch tab and the desk, arm the waiter (Waking), and spawn the tabs (Tabs). The watch tab: write `<N>/briefs/watch.md` (line 1 `owns: watch: unstick tabs, follow PRs, close out, status labels` is enough), then
    `${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-watch --brief <N>/briefs/watch.md --first "/loop $WATCH_EVERY follow $HO_SKILL/watch.md"`
+   The desk, the user's phone chat for this space (their Remote Control list shows `<space label> desk`; a sub-orch has no desk): write `<N>/briefs/desk.md` (line 1 `owns: desk: the user's phone desk for <space label>; send it no work` is enough), then
+   `${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-desk --brief <N>/briefs/desk.md --first "/herdr-orchestrate desk" -- --remote-control "<space label> desk"`
 6. After kickoff, come back to the user only for important decisions (the test below).
 ## Routing
 Before acting on a request, route it and say the route in one line:
@@ -51,7 +53,7 @@ RESTART> Restart: read 00-user-request.md, orch.md, decisions.log, reports/
   - `STALE <watch> no tick for 2x<WATCH_EVERY>` → the watch loop died. `herdr agent get <prefix>-watch` idle or done → `herdr agent prompt <prefix>-watch "/loop $WATCH_EVERY follow $HO_SKILL/watch.md" --wait --until working --timeout 15000` (on `agent_prompt_stalled` with the text still in its input: `herdr agent send-keys <prefix>-watch enter` once); blocked → read its dialog and decide by the test (as at spawn exit 3); no such agent → spawn it again as at kickoff.
   - Then re-arm it.
 - Closed tabs never wake you, and neither do PRs, reviews, CI or merges (the tabs and the watch tab own those). For status, run `${CLAUDE_SKILL_DIR}/scripts/board.sh --here` (`board.sh` without `--here` when you have a sub-orch, which lives in its own space; `name · space · status · phase · owns · doing`) and refresh the TABS rows; don't wait for events.
-- Messages to you (`send.sh orch …`) arrive on their own at your next idle as `[from <name>] … read <file>`: read the file and act. `[from desk]` carries the user's words. Anything without `[from …]` is the user typing here.
+- Messages to you (`send.sh orch …`) arrive on their own at your next idle as `[from <name>] … read <file>`: read the file and act. `[from <prefix>-desk]` carries the user's words, sent from their phone. Anything without `[from …]` is the user typing here.
 ## Decisions
 ```
 Ask the user only if a wrong guess would surprise them later or be costly to undo:
@@ -89,6 +91,7 @@ in-scope prompts and merging are yours: do them and log them. Log anything they 
 - Urgent work that needs a busy tab's context: fork it into a new tab with its own worktree (`git -C <repo> worktree add <repo-parent>/<repo-name>-<task>-fork -b <branch>-fork <branch>`), then as in Reopen 4–5, named `<name>-fork` with brief `<N>/briefs/<task>-fork.md` and `-- --resume <its agent_session.value> --fork-session -n <name>-fork …`; its first prompt (send.sh): "You are a fork of <name>; don't continue <name>'s task. Read <abs brief> and $HO_SKILL/worker.md, then follow them."
 ## Restart
 - After a compaction, or when `<N>/orch.md` exists at start: Restart: read 00-user-request.md, orch.md, decisions.log, reports/ (in `<N>`; your pane's `notes` token holds it), then re-arm the waiter.
+- `<prefix>-desk` missing from `herdr agent list` (a sub-orch never has one) → spawn it again the kickoff way (Kickoff 5; its brief is still in `<N>/briefs/`).
 - In a new session: `herdr agent get $HERDR_PANE_ID`, and re-set a lost name or token as at kickoff. An `ALREADY ARMED <pid>` on your first arm is the old session's waiter: `kill <pid>`, then arm again.
 - After a herdr restart (a script says a token is missing: every pane token is wiped), re-set your own pane's `owns`, `notes` and `orch` with `herdr pane report-metadata $HERDR_PANE_ID --source orch …` as at kickoff, then re-arm the waiter. The watch tab re-tokens the other tabs on its next tick.
 ## herdr (the commands you use directly)
