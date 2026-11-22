@@ -41,6 +41,7 @@ To undo: delete the two symlinks, and copy each `settings.json.bak-<time>` and `
    - a sidebar card per tab: the ask (amber), then what it is doing;
    - the status line inside each tab: `ask`, `phase`, `doing`, `decided`, `next`;
    - `skill/scripts/board.sh`: one line per orchestrated tab (`--here` limits it to the current space);
+   - `skill/scripts/log.sh`: appends a `decisions.log` line stamped with the real time (`log.sh [--for-you] "<what> · <why>"`);
    - a notes folder per space, `$NOTES_ROOT/<space-slug>/`, with briefs and `decisions.log`;
    - a ledger, `$LEDGER_DIR/<space-slug>.md`, one line per tab with its session ids, for resuming later.
 3. `orch desk` starts a remote-controlled "desk" session. Make a herdr space called `desk` yourself and run it there. After a `/clear` in the desk, send `/herdr-orchestrate desk` again to reload its rules.

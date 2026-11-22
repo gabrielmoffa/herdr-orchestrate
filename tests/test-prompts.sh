@@ -17,7 +17,7 @@ _phrases() {   # <file> <grep flag> ; phrases on stdin, one per line
 }
 
 _full_script_paths() {   # <file>: every skill script it names is called as $HO_SKILL/scripts/<x> (none is on PATH)
-  local re='(send|board|spawn|orch-wait|statusline)\.sh' all full
+  local re='(send|board|spawn|orch-wait|statusline|log)\.sh' all full
   all=$(( $(grep -oE "$re" "$SK/$1" | wc -l) ))
   full=$(( $(grep -oE "\\\$HO_SKILL/scripts/$re" "$SK/$1" | wc -l) ))
   [ "$all" = "$full" ] || { echo "skill/$1 names a script without \$HO_SKILL/scripts/ ($full of $all)" >&2; exit 1; }
@@ -126,6 +126,8 @@ undelivered to <t> (closed): <file path>
 minus its leading `NNN-` and trailing `.md`
 `003-demo-watch.md` → `demo-watch`
 in the orch note instead
+$HO_SKILL/scripts/log.sh "<what> · <why>"
+never type a time
 EOF
   _phrases watch.md E <<'EOF'
 plan.*code.*review.*pr.*wait.*ask.*stuck.*done
@@ -210,6 +212,9 @@ send.sh <prefix>-watch "close out <t>"
 its report names none
 after `first prompt undelivered` the tab is live with its tokens
 "queued for <t>", never "told"
+${CLAUDE_SKILL_DIR}/scripts/log.sh [--for-you] "<what> · <why>"
+Never type a time yourself
+log.sh "mode: just-decide · <why>"
 EOF
   _phrases SKILL.md xF <<EOF
 $(_decision_lines)

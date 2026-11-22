@@ -18,5 +18,5 @@ Close-out, on a merge or when the orch asks (a queued "close out <t>"), in order
   1. `mkdir -p "$LEDGER_DIR"`, then append to `$LEDGER_DIR/<basename of $HO_NOTES>.md`: `date · name · session ids · cwd · repo · branch · PR · knows: <one line>` (ids: the `sid` token, plus `agent_session.value` if it differs).
   2. `herdr tab close <tab_id>`.
   3. If it had a worktree (cwd isn't `$HO_NOTES`): `git -C <cwd> worktree remove <cwd>`, only if the tree is clean and pushed; otherwise leave it and say so.
-Log every approval and close-out to `$HO_NOTES/decisions.log`: `MM-DD HH:MM · <P>-watch · what · why`.
+Log every approval and close-out: `$HO_SKILL/scripts/log.sh "<what> · <why>"` (it stamps the real time and writes `$HO_NOTES/decisions.log`; never type a time).
 Output: one line per tab (`<t> <label>: what you did`), nothing else.

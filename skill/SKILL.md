@@ -20,7 +20,7 @@ First, since spawned tabs and the waiter read them: pick a 2–4 letter `<prefix
 2. **Gather context first:** the code, the docs, and the user's words (subagents for broad reads; keep only their conclusions).
 3. **Then ask every real question at once**, so nothing blocks later (AskUserQuestion, recommended answer first). Real questions are only the forks you can't settle from context. Zero is a fine number, and filler questions are a failure.
 4. In the same message, list the calls you're making yourself, one line each, so the user can veto any without being blocked.
-5. Log everything (`decisions.log`, `orch.md`), then write the briefs, start the watch tab, arm the waiter (Waking), and spawn the tabs (Tabs). The watch tab: write `<N>/briefs/watch.md` (line 1 `owns: watch: unstick tabs, follow PRs, close out, status labels` is enough), then
+5. Log everything (`log.sh`, `orch.md`), then write the briefs, start the watch tab, arm the waiter (Waking), and spawn the tabs (Tabs). The watch tab: write `<N>/briefs/watch.md` (line 1 `owns: watch: unstick tabs, follow PRs, close out, status labels` is enough), then
    `${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-watch --brief <N>/briefs/watch.md --first "/loop $WATCH_EVERY follow $HO_SKILL/watch.md"`
 6. After kickoff, come back to the user only for important decisions (the test below).
 ## Routing
@@ -62,8 +62,8 @@ Otherwise decide. Small spend and prod actions inside the task (e.g. a €1 scra
 in-scope prompts and merging are yours: do them and log them. Log anything they might ask "why?" about.
 ```
 - Each question carries a recommended answer, and only work that depends on it waits.
-- Log each call as one line in `<N>/decisions.log`: `MM-DD HH:MM · <your name> · [for-you]? what · why`.
-- **Just decide:** on when the user hands over ("going to sleep, keep going"), off when they say so or come back. Log the switch as `MM-DD HH:MM · <your name> · mode: just-decide` (or `mode: normal`); the last `mode:` line wins. While it's on, take your recommended answer and log it `[for-you]`; park only very important, irreversible calls (your judgement). Your first message when they're back opens with the `[for-you]` lines.
+- Log each call with `${CLAUDE_SKILL_DIR}/scripts/log.sh [--for-you] "<what> · <why>"`: it stamps the real time and appends `MM-DD HH:MM · <your name> · [for-you]? what · why` to `<N>/decisions.log`. Never type a time yourself.
+- **Just decide:** on when the user hands over ("going to sleep, keep going"), off when they say so or come back. Log the switch with `log.sh "mode: just-decide · <why>"` (or `mode: normal`); the last `mode:` line wins. While it's on, take your recommended answer and log it `[for-you]`; park only very important, irreversible calls (your judgement). Your first message when they're back opens with the `[for-you]` lines.
 ## Tabs
 - Names: herdr agent and `claude -n` = `<prefix>-<task>` (`[a-z][a-z0-9_-]`, ≤32 chars, unique across all live agents); tab label = `<task>`, a short stable noun (`jwt-auth`). Only the watch tab relabels tabs.
 - Brief `<N>/briefs/<task>.md`: line 1 `owns: <one line of scope>` (tabs find owners by it on the board), then the goal in the user's words, the context and calls it needs, what done means, and whether it runs the plan critic (default: on for medium or large work).
