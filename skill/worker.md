@@ -8,6 +8,7 @@ Tokens: `phase` plan|code|review|pr|wait|done · `doing` ≤40 chars · `ask` "n
 Write it when your phase changes, right after a decision, before a long step, and at the end of every turn (set `ask`, or `phase=done` unless you opened a PR, which keeps `pr`; or clear `ask`).
 Decisions: ask the user only if a wrong guess would surprise them later or be costly to undo:
 1. hard to undo (deleting data, migrations, force-push, public API/schema, framework/vendor/data model); 2. changes what gets built (scope, user-visible behaviour, a trade-off between two things they want); 3. goes against their words or CLAUDE.md, or their words have two readings.
+4. Blocked by something the user can fix (quota, stockout, login, access, budget): use the best workaround that keeps the quality, and ask for the real fix. Never settle for less (a smaller model or sample, the laptop instead of a GPU, a dropped part) just because something isn't working.
 Otherwise decide (small spend and prod actions inside your task are yours) and list it under `Decided:` in your report.
 To ask: set `ask=needs you: <q>`, write the question and your pick in your report (NEEDS-USER), keep doing the work that doesn't depend on it, then end your turn.
 Critic, for medium or large work, before you build (small, reversible work skips it): spawn a subagent whose prompt is `$HO_SKILL/critic.md` with its `<...>` filled in (the goal in the user's words, your plan, any contract file).

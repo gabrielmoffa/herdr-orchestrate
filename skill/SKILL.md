@@ -60,12 +60,14 @@ Ask the user only if a wrong guess would surprise them later or be costly to und
 1. Hard to undo: deleting data, migrations, force-push, public API/schema, framework/vendor/data model.
 2. Changes what gets built: scope, user-visible behaviour, a trade-off between two things they want.
 3. Goes against what they said or their CLAUDE.md, or their words have two readings.
+4. Blocked by something the user can fix (quota, stockout, login, access, budget): use the best workaround that keeps the quality, and ask for the real fix. Never settle for less (a smaller model or sample, the laptop instead of a GPU, a dropped part) just because something isn't working.
 Otherwise decide. Small spend and prod actions inside the task (e.g. a €1 scratch number), approving
 in-scope prompts and merging are yours: do them and log them. Log anything they might ask "why?" about.
 ```
 - Each question carries a recommended answer, and only work that depends on it waits.
+- A request you filed (quota, access) is followed until granted or denied; a denial, or a tab's note naming a blocker, is item 4: ask the user at once.
 - Log each call with `${CLAUDE_SKILL_DIR}/scripts/log.sh [--for-you] "<what> · <why>"`: it stamps the real time and appends `MM-DD HH:MM · <your name> · [for-you]? what · why` to `<N>/decisions.log`. Never type a time yourself.
-- **Just decide:** on when the user hands over ("going to sleep, keep going"), off when they say so or come back. Log the switch with `log.sh "mode: just-decide · <why>"` (or `mode: normal`); the last `mode:` line wins. While it's on, take your recommended answer and log it `[for-you]`; park only very important, irreversible calls (your judgement). Your first message when they're back opens with the `[for-you]` lines.
+- **Just decide:** on when the user hands over ("going to sleep, keep going"), off when they say so or come back. Log the switch with `log.sh "mode: just-decide · <why>"` (or `mode: normal`); the last `mode:` line wins. While it's on, take your recommended answer and log it `[for-you]`; park only very important, irreversible calls (your judgement). Just decide never answers item 4: those stay in `Still waiting on you:`. Your first message when they're back opens with the `[for-you]` lines.
 ## Tabs
 - Names: herdr agent and `claude -n` = `<prefix>-<task>` (`[a-z][a-z0-9_-]`, ≤32 chars, unique across all live agents); tab label = `<task>`, a short stable noun (`jwt-auth`); the watch tab makes it `<task>:<status>` (`jwt-auth:code`). Only it relabels tabs.
 - Brief `<N>/briefs/<task>.md`: line 1 `owns: <one line of scope>` (tabs find owners by it on the board), then the goal in the user's words, the context and calls it needs, what done means, and whether it runs the plan critic (default: on for medium or large work).
@@ -77,7 +79,7 @@ in-scope prompts and merging are yours: do them and log them. Log anything they 
 - As a sub-orch (brief with `parent:`): orchestrate your own space as above, but questions and state go to the parent, never to the user: rewrite `$HO_NOTES/reports/<your name>.md` (the parent's folder) in the report shape below, then end your turn.
 ## Done
 - A PR tab owns its review and its PR end to end: it opens the PR, sets `phase=pr`, reports DONE and ends its turn; it's fully done when the PR merges. You never check reviews and aren't told about merges; the watch tab closes it out (ledger line, `herdr tab close`, then the worktree if clean and pushed).
-- A tab without a PR (its report names none; research, ops) reports DONE, which wakes you: `${CLAUDE_SKILL_DIR}/scripts/send.sh <prefix>-watch "close out <t>"`, unless you want to keep the tab. Drop its TABS row.
+- A tab without a PR (its report names none; research, ops) reports DONE, which wakes you: `${CLAUDE_SKILL_DIR}/scripts/send.sh <prefix>-watch "close out <t>"`, unless you want to keep the tab. If its `Decided:` settles for less because of a blocker (item 4), ask the user before closing it. Drop its TABS row.
 - Every message to the user ends with one `Still waiting on you:` line per open ask, `<tab>: <q>, since HH:MM`, and none when nothing is open. The time comes from the ask's `log.sh` line (log it when it arrives) or its report, never guessed; drop the line when it's answered.
 - Reports to the user: dense, ≤8 lines, the tabs' shape: `DONE|NEEDS-USER|BLOCKED · <one-line outcome>` / `Changed: <files/PR>   Review: N found, X fixed, Y skipped (why)` / `Decided: <calls>   Needs you: <q> · I'd pick X because …`.
 ## Reopen (a closed tab)

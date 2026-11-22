@@ -58,6 +58,7 @@ Between steps (each subagent return, each plan step) and before any spend, pull 
 $HO_NOTES/queue/<your agent name>/
 move it to `sent/` yourself first (the move is your claim: if it fails, the waiter already has it, skip it), then read it from `sent/`
 never an interrupt
+4. Blocked by something the user can fix (quota, stockout, login, access, budget): use the best workaround that keeps the quality, and ask for the real fix. Never settle for less (a smaller model or sample, the laptop instead of a GPU, a dropped part) just because something isn't working.
 EOF
   _full_script_paths worker.md
 }
@@ -157,6 +158,7 @@ Ask the user only if a wrong guess would surprise them later or be costly to und
 1. Hard to undo: deleting data, migrations, force-push, public API/schema, framework/vendor/data model.
 2. Changes what gets built: scope, user-visible behaviour, a trade-off between two things they want.
 3. Goes against what they said or their CLAUDE.md, or their words have two readings.
+4. Blocked by something the user can fix (quota, stockout, login, access, budget): use the best workaround that keeps the quality, and ask for the real fix. Never settle for less (a smaller model or sample, the laptop instead of a GPU, a dropped part) just because something isn't working.
 Otherwise decide. Small spend and prod actions inside the task (e.g. a €1 scratch number), approving
 in-scope prompts and merging are yours: do them and log them. Log anything they might ask "why?" about.
 EOF
@@ -213,6 +215,9 @@ Restart: read 00-user-request.md, orch.md, decisions.log, reports/
 herdr restart
 herdr --skill
 send.sh <prefix>-watch "close out <t>"
+A request you filed (quota, access) is followed until granted or denied; a denial, or a tab's note naming a blocker, is item 4: ask the user at once.
+Just decide never answers item 4: those stay in `Still waiting on you:`.
+If its `Decided:` settles for less because of a blocker (item 4), ask the user before closing it.
 its report names none
 after `first prompt undelivered` the tab is live with its tokens
 "queued for <t>", never "told"
