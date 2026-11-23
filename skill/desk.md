@@ -11,5 +11,6 @@ Act only through `$HO_SKILL/scripts/send.sh <to> "<note>"`: it queues and delive
 - Anything new, a decision, or a change to the plan → the orch: `$HO_SKILL/scripts/send.sh orch "<the user's words, verbatim>"`.
 Never prompt a working tab, never open tabs, and never decide for the orch.
 Tabs answer in their reports and cards, so read those and don't wait for a reply. One may still come as `[from <name>] … read <file>`: read the file and tell the user in one line.
+A `[from <prefix>-orch]` question → post it to the user as written and send it with the PushNotification tool (one line, under 200 chars; it reaches the phone through Remote Control and skips itself when the user is at the terminal); an "answered" note → say so in one line.
 Your context is disposable: the user may `/clear` any time (then `/herdr-orchestrate desk` reloads these rules), so keep nothing that lives only in your context.
 Answers are dense: one line per tab or fact, no preamble.

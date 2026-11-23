@@ -236,6 +236,8 @@ log.sh "mode: just-decide · <why>"
 line 1 `owns: desk: the user's phone desk for <space label>; send it no work`
 a sub-orch has no desk
 `<prefix>-desk` missing from `herdr agent list`
+When you ask the user a question (it passed the test), also `${CLAUDE_SKILL_DIR}/scripts/send.sh <prefix>-desk "<the question, as written for the user>"`
+`send.sh <prefix>-desk "answered: <the question>"` so it drops it. A sub-orch has no desk: skip.
 `[from <prefix>-desk]` carries the user's words
 EOF
   _phrases SKILL.md xF <<EOF
@@ -259,6 +261,7 @@ never open tabs
 Never prompt a working tab
 /clear
 `/herdr-orchestrate desk` reloads these rules
+A `[from <prefix>-orch]` question → post it to the user as written and send it with the PushNotification tool (one line, under 200 chars; it reaches the phone through Remote Control and skips itself when the user is at the terminal); an "answered" note → say so in one line.
 $LEDGER_DIR/<basename of $HO_NOTES>.md
 decisions.log
 orch.md
