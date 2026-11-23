@@ -58,6 +58,7 @@ Between steps (each subagent return, each plan step) and before any spend, pull 
 $HO_NOTES/queue/<your agent name>/
 move it to `sent/` yourself first (the move is your claim: if it fails, the waiter already has it, skip it), then read it from `sent/`
 never an interrupt
+end your turn. A question for the user stands alone: they haven't followed your thread. In plain words, no file or tool jargon: what it's about and why now (one line), the question, your pick and why. 3 short lines at most.
 4. Blocked by something the user can fix (quota, stockout, login, access, budget): use the best workaround that keeps the quality, and ask for the real fix. Never settle for less (a smaller model or sample, the laptop instead of a GPU, a dropped part) just because something isn't working.
 EOF
   _full_script_paths worker.md
@@ -218,6 +219,10 @@ send.sh <prefix>-watch "close out <t>"
 A request you filed (quota, access) is followed until granted or denied; a denial, or a tab's note naming a blocker, is item 4: ask the user at once.
 Just decide never answers item 4: those stay in `Still waiting on you:`.
 If its `Decided:` settles for less because of a blocker (item 4), ask the user before closing it.
+only work that depends on it waits. A question for the user stands alone: they haven't followed your thread. In plain words, no file or tool jargon: what it's about and why now (one line), the question, your pick and why. 3 short lines at most.
+`herdr tab rename $HERDR_TAB_ID orch`
+`<tab>: <q>, since HH:MM`, each readable on its own in plain words
+re-set a lost name, `orch` tab label (`herdr tab get $HERDR_TAB_ID`) or token as at kickoff.
 its report names none
 after `first prompt undelivered` the tab is live with its tokens
 "queued for <t>", never "told"

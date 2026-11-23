@@ -14,7 +14,7 @@ The user's words (this skill's arguments): $ARGUMENTS
 - `<N>/`: `00-user-request.md` (the user's words, verbatim: the kickoff message and later big asks) · `orch.md` (your state) · `decisions.log` (append-only) · `briefs/<task>.md` (what each tab gets) · `reports/<agent>.md` (each tab's current report, status on line 1) · `queue/<agent>/` (messages).
 - Your arguments name a brief with a `parent: <name>` line → you are a sub-orch (see Tabs).
 ## Kickoff
-First, since spawned tabs and the waiter read them: pick a 2–4 letter `<prefix>` that no live agent name starts with (`<prefix>-` in `herdr agent list`), `herdr agent rename $HERDR_PANE_ID <prefix>-orch` (a sub-orch keeps the `<prefix>-orch` name it was spawned with), and read your session id from `agent_session`: `herdr agent get $HERDR_PANE_ID | jq -r '.result.agent.agent_session.value // empty'` (may be empty for a moment; read it again later) for the orch.md header. Then set your pane's tokens:
+First, since spawned tabs and the waiter read them: pick a 2–4 letter `<prefix>` that no live agent name starts with (`<prefix>-` in `herdr agent list`), `herdr agent rename $HERDR_PANE_ID <prefix>-orch` (a sub-orch keeps the `<prefix>-orch` name it was spawned with), `herdr tab rename $HERDR_TAB_ID orch` (else it shows as a number; the watch never relabels it), and read your session id from `agent_session`: `herdr agent get $HERDR_PANE_ID | jq -r '.result.agent.agent_session.value // empty'` (may be empty for a moment; read it again later) for the orch.md header. Then set your pane's tokens:
 `herdr pane report-metadata $HERDR_PANE_ID --source orch --token owns="orch: <goal, one short line>" --token notes=<N> --token orch=<prefix>-orch` (with a `parent:` line in your brief, `orch=<parent's name>`).
 1. `mkdir -p <N>/briefs <N>/reports`; write `<N>/00-user-request.md` with the user's words verbatim (a sub-orch: its brief).
 2. **Gather context first:** the code, the docs, and the user's words (subagents for broad reads; keep only their conclusions).
@@ -64,7 +64,7 @@ Ask the user only if a wrong guess would surprise them later or be costly to und
 Otherwise decide. Small spend and prod actions inside the task (e.g. a €1 scratch number), approving
 in-scope prompts and merging are yours: do them and log them. Log anything they might ask "why?" about.
 ```
-- Each question carries a recommended answer, and only work that depends on it waits.
+- Each question carries a recommended answer, and only work that depends on it waits. A question for the user stands alone: they haven't followed your thread. In plain words, no file or tool jargon: what it's about and why now (one line), the question, your pick and why. 3 short lines at most.
 - A request you filed (quota, access) is followed until granted or denied; a denial, or a tab's note naming a blocker, is item 4: ask the user at once.
 - Log each call with `${CLAUDE_SKILL_DIR}/scripts/log.sh [--for-you] "<what> · <why>"`: it stamps the real time and appends `MM-DD HH:MM · <your name> · [for-you]? what · why` to `<N>/decisions.log`. Never type a time yourself.
 - **Just decide:** on when the user hands over ("going to sleep, keep going"), off when they say so or come back. Log the switch with `log.sh "mode: just-decide · <why>"` (or `mode: normal`); the last `mode:` line wins. While it's on, take your recommended answer and log it `[for-you]`; park only very important, irreversible calls (your judgement). Just decide never answers item 4: those stay in `Still waiting on you:`. Your first message when they're back opens with the `[for-you]` lines.
@@ -80,7 +80,7 @@ in-scope prompts and merging are yours: do them and log them. Log anything they 
 ## Done
 - A PR tab owns its review and its PR end to end: it opens the PR, sets `phase=pr`, reports DONE and ends its turn; it's fully done when the PR merges. You never check reviews and aren't told about merges; the watch tab closes it out (ledger line, `herdr tab close`, then the worktree if clean and pushed).
 - A tab without a PR (its report names none; research, ops) reports DONE, which wakes you: `${CLAUDE_SKILL_DIR}/scripts/send.sh <prefix>-watch "close out <t>"`, unless you want to keep the tab. If its `Decided:` settles for less because of a blocker (item 4), ask the user before closing it. Drop its TABS row.
-- Every message to the user ends with one `Still waiting on you:` line per open ask, `<tab>: <q>, since HH:MM`, and none when nothing is open. The time comes from the ask's `log.sh` line (log it when it arrives) or its report, never guessed; drop the line when it's answered.
+- Every message to the user ends with one `Still waiting on you:` line per open ask, `<tab>: <q>, since HH:MM`, each readable on its own in plain words, and none when nothing is open. The time comes from the ask's `log.sh` line (log it when it arrives) or its report, never guessed; drop the line when it's answered.
 - Reports to the user: dense, ≤8 lines, the tabs' shape: `DONE|NEEDS-USER|BLOCKED · <one-line outcome>` / `Changed: <files/PR>   Review: N found, X fixed, Y skipped (why)` / `Decided: <calls>   Needs you: <q> · I'd pick X because …`.
 ## Reopen (a closed tab)
 1. `grep -ri <topic> $LEDGER_DIR` → `date · name · session ids · cwd · repo · branch · PR · knows: …`; `<id>` = the last session id on the line.
@@ -94,11 +94,11 @@ in-scope prompts and merging are yours: do them and log them. Log anything they 
 ## Restart
 - After a compaction, or when `<N>/orch.md` exists at start: Restart: read 00-user-request.md, orch.md, decisions.log, reports/ (in `<N>`; your pane's `notes` token holds it), then re-arm the waiter.
 - `<prefix>-desk` missing from `herdr agent list` (a sub-orch never has one) → spawn it again the kickoff way (Kickoff 5; its brief is still in `<N>/briefs/`).
-- In a new session: `herdr agent get $HERDR_PANE_ID`, and re-set a lost name or token as at kickoff. An `ALREADY ARMED <pid>` on your first arm is the old session's waiter: `kill <pid>`, then arm again.
+- In a new session: `herdr agent get $HERDR_PANE_ID`, and re-set a lost name, `orch` tab label (`herdr tab get $HERDR_TAB_ID`) or token as at kickoff. An `ALREADY ARMED <pid>` on your first arm is the old session's waiter: `kill <pid>`, then arm again.
 - After a herdr restart (a script says a token is missing: every pane token is wiped), re-set your own pane's `owns`, `notes` and `orch` with `herdr pane report-metadata $HERDR_PANE_ID --source orch …` as at kickoff, then re-arm the waiter. The watch tab re-tokens the other tabs on its next tick.
 ## herdr (the commands you use directly)
 - `herdr agent get <name|pane>` → `.result.agent`: `name`, `agent_status`, `pane_id`, `tab_id`, `cwd`, `tokens`, `agent_session.value` (session id). Status `done` only means a turn ended on an unfocused tab, not that the task is done.
 - `herdr agent list` (every space) · `herdr agent read <name> --source visible --lines 15` · `herdr agent send-keys <name> <key>`
-- `herdr agent rename <pane> <name>` · `herdr pane report-metadata <pane> --source orch --token k=v` (pane id before `--source`; an empty value clears)
+- `herdr agent rename <pane> <name>` · `herdr tab rename <tab> <label>` · `herdr pane report-metadata <pane> --source orch --token k=v` (pane id before `--source`; an empty value clears)
 - `herdr tab create …` and `herdr agent start …` (Reopen) · `herdr agent prompt <name> "<text>"` (only the STALE watch, or URGENT)
 - `herdr notification show "<title>" --body "<text>"`
