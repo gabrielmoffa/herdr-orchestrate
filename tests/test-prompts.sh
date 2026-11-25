@@ -58,6 +58,7 @@ Between steps (each subagent return, each plan step) and before any spend, pull 
 $HO_NOTES/queue/<your agent name>/
 move it to `sent/` yourself first (the move is your claim: if it fails, the waiter already has it, skip it), then read it from `sent/`
 never an interrupt
+Never use the AskUserQuestion tool: it freezes your tab and nobody sees it. Ask the plain-text way above.
 end your turn. A question for the user stands alone: they haven't followed your thread. In plain words, no file or tool jargon: what it's about and why now (one line), the question, your pick and why. 3 short lines at most.
 4. Blocked by something the user can fix (quota, stockout, login, access, budget): use the best workaround that keeps the quality, and ask for the real fix. Never settle for less (a smaller model or sample, the laptop instead of a GPU, a dropped part) just because something isn't working.
 EOF
@@ -89,6 +90,7 @@ EOF
 t_watch_phrases() {
   _phrases watch.md F <<'EOF'
 $HO_SKILL/scripts/board.sh --here
+Any other dialog (e.g. folder trust, or an AskUserQuestion question box)
 send-keys
 blind Enter
 isApiErrorMessage
