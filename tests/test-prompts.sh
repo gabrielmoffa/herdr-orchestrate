@@ -58,6 +58,7 @@ Between steps (each subagent return, each plan step) and before any spend, pull 
 $HO_NOTES/queue/<your agent name>/
 move it to `sent/` yourself first (the move is your claim: if it fails, the waiter already has it, skip it), then read it from `sent/`
 never an interrupt
+Send a note only to a tab that must act on it: no FYI notes, no notes to all tabs, none to a done tab. Every note wakes the tab and re-reads its whole context.
 Never use the AskUserQuestion tool: it freezes your tab and nobody sees it. Ask the plain-text way above.
 end your turn. A question for the user stands alone: they haven't followed your thread. In plain words, no file or tool jargon: what it's about and why now (one line), the question, your pick and why. 3 short lines at most.
 4. Blocked by something the user can fix (quota, stockout, login, access, budget): use the best workaround that keeps the quality, and ask for the real fix. Never settle for less (a smaller model or sample, the laptop instead of a GPU, a dropped part) just because something isn't working.
@@ -90,6 +91,8 @@ EOF
 t_watch_phrases() {
   _phrases watch.md F <<'EOF'
 $HO_SKILL/scripts/board.sh --here
+Approve (`herdr agent send-keys <t> 1`) only when its path or command is clearly inside the tab's cwd (`.result.agent.cwd`) and its brief
+Anything unclear → `$HO_SKILL/scripts/send.sh orch "<t> asks: <request>"`; never a guess.
 Any other dialog (e.g. folder trust, or an AskUserQuestion question box)
 send-keys
 blind Enter
@@ -223,6 +226,8 @@ Just decide never answers item 4: those stay open (status line).
 If its `Decided:` settles for less because of a blocker (item 4), ask the user before closing it.
 only work that depends on it waits. A question for the user stands alone: they haven't followed your thread. In plain words, no file or tool jargon: what it's about and why now (one line), the question, your pick and why. 3 short lines at most.
 `herdr tab rename $HERDR_TAB_ID orch`
+Send a note only to a tab that must act on it: no FYI notes, no notes to all tabs, none to a done tab. Every note wakes the tab and re-reads its whole context.
+close it out right away (`${CLAUDE_SKILL_DIR}/scripts/send.sh <prefix>-watch "close out <t>"`); keep it open only when you have a concrete next task for it, written in `orch.md`.
 Say each question to the user once, when it arrives (plus the desk send in Decisions). Never repeat open questions: your status line lists them (`waiting on you · <task>: <ask>`
 - The desk carries the open questions: every desk message ends with `Still waiting on you:` lines, so you never list them unless the user asks you directly. Log each question with `log.sh` when it arrives: the desk reads its time there.
 set your pane's `ask` (`herdr pane report-metadata $HERDR_PANE_ID --source card --token ask="needs you: <q>"`) and clear it (`--token ask=`) when it's answered. List open questions only when the user asks.
