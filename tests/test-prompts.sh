@@ -233,7 +233,9 @@ after `first prompt undelivered` the tab is live with its tokens
 ${CLAUDE_SKILL_DIR}/scripts/log.sh [--for-you] "<what> · <why>"
 Never type a time yourself
 log.sh "mode: just-decide · <why>"
-`${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-desk --brief <N>/briefs/desk.md --first "/herdr-orchestrate desk" -- --remote-control "<space label> desk"`
+`${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-desk --brief <N>/briefs/desk.md --first "/herdr-orchestrate desk" -- --model sonnet --remote-control "<space label> desk"`
+`${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-watch --brief <N>/briefs/watch.md --first "/loop $WATCH_EVERY follow $HO_SKILL/watch.md" -- --model sonnet`
+spawn it again the kickoff way (Kickoff 5, with `-- --model sonnet --remote-control …`
 line 1 `owns: desk: the user's phone desk for <space label>; send it no work`
 a sub-orch has no desk
 `<prefix>-desk` missing from `herdr agent list`
