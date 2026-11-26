@@ -224,6 +224,7 @@ If its `Decided:` settles for less because of a blocker (item 4), ask the user b
 only work that depends on it waits. A question for the user stands alone: they haven't followed your thread. In plain words, no file or tool jargon: what it's about and why now (one line), the question, your pick and why. 3 short lines at most.
 `herdr tab rename $HERDR_TAB_ID orch`
 Say each question to the user once, when it arrives (plus the desk send in Decisions). Never repeat open questions: your status line lists them (`waiting on you · <task>: <ask>`
+- The desk carries the open questions: every desk message ends with `Still waiting on you:` lines, so you never list them unless the user asks you directly. Log each question with `log.sh` when it arrives: the desk reads its time there.
 set your pane's `ask` (`herdr pane report-metadata $HERDR_PANE_ID --source card --token ask="needs you: <q>"`) and clear it (`--token ask=`) when it's answered. List open questions only when the user asks.
 re-set a lost name, `orch` tab label (`herdr tab get $HERDR_TAB_ID`) or token as at kickoff.
 its report names none
@@ -261,6 +262,7 @@ never open tabs
 Never prompt a working tab
 /clear
 `/herdr-orchestrate desk` reloads these rules
+Every message to the user ends with one `Still waiting on you:` line per open ask (every tab's `ask` token in this space, plus the orch's own; `$HO_SKILL/scripts/board.sh --here` shows them), `<tab>: <q>, since HH:MM`, each readable on its own in plain words, and none when nothing is open. The time comes from the ask's line in `decisions.log` or its report (the file's time), never guessed; drop the line when it's answered.
 A `[from <prefix>-orch]` question → post it to the user as written and send it with the PushNotification tool (one line, under 200 chars; it reaches the phone through Remote Control and skips itself when the user is at the terminal); an "answered" note → say so in one line.
 $LEDGER_DIR/<basename of $HO_NOTES>.md
 decisions.log
