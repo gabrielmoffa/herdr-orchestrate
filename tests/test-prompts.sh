@@ -219,18 +219,16 @@ herdr restart
 herdr --skill
 send.sh <prefix>-watch "close out <t>"
 A request you filed (quota, access) is followed until granted or denied; a denial, or a tab's note naming a blocker, is item 4: ask the user at once.
-Just decide never answers item 4: those stay in `Still waiting on you:`.
+Just decide never answers item 4: those stay open (status line).
 If its `Decided:` settles for less because of a blocker (item 4), ask the user before closing it.
 only work that depends on it waits. A question for the user stands alone: they haven't followed your thread. In plain words, no file or tool jargon: what it's about and why now (one line), the question, your pick and why. 3 short lines at most.
 `herdr tab rename $HERDR_TAB_ID orch`
-`<tab>: <q>, since HH:MM`, each readable on its own in plain words
+Say each question to the user once, when it arrives (plus the desk send in Decisions). Never repeat open questions: your status line lists them (`waiting on you · <task>: <ask>`
+set your pane's `ask` (`herdr pane report-metadata $HERDR_PANE_ID --source card --token ask="needs you: <q>"`) and clear it (`--token ask=`) when it's answered. List open questions only when the user asks.
 re-set a lost name, `orch` tab label (`herdr tab get $HERDR_TAB_ID`) or token as at kickoff.
 its report names none
 after `first prompt undelivered` the tab is live with its tokens
 "queued for <t>", never "told"
-`Still waiting on you:` line per open ask
-`<tab>: <q>, since HH:MM`
-never guessed
 ${CLAUDE_SKILL_DIR}/scripts/log.sh [--for-you] "<what> · <why>"
 Never type a time yourself
 log.sh "mode: just-decide · <why>"

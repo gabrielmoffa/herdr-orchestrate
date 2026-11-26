@@ -40,7 +40,7 @@ To undo: delete the two symlinks, and copy each `settings.json.bak-<time>` and `
    - a watch tab that wakes every `WATCH_EVERY` and sets tab labels to `<task>:<status>`, e.g. `jwt-auth:code` (status: plan, code, review, pr, wait, ask, stuck, done);
    - a `desk` tab, your phone chat for this space: its Claude runs with Remote Control, so the Claude app's Remote Control list shows `<space> desk` (e.g. `ml desk`). Ask it "what's going on?" or "get X done"; it answers from this space's board and notes and passes work on with `send.sh`. After a `/clear` in it, send `/herdr-orchestrate desk` to reload its rules. (`spawn.sh` passes the words after `--` to claude: here `-- --remote-control "<space> desk"`.)
    - a sidebar card per tab: the ask (amber), then what it is doing;
-   - the status line inside each tab: `ask`, `phase`, `doing`, `decided`, `next`;
+   - the status line inside each tab: `ask`, `phase`, `doing`, `decided`, `next`; in the orch's tab also one `waiting on you · <task>: <ask>` line per open question in its space, so the orch never repeats them;
    - `skill/scripts/board.sh`: one line per orchestrated tab (`--here` limits it to the current space);
    - `skill/scripts/log.sh`: appends a `decisions.log` line stamped with the real time (`log.sh [--for-you] "<what> · <why>"`);
    - a notes folder per space, `$NOTES_ROOT/<space-slug>/`, with briefs and `decisions.log`;

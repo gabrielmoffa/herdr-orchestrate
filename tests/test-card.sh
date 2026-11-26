@@ -45,6 +45,30 @@ t_statusline_silent_herdr_down() {
   [ $((t1 - t0)) -lt 1000 ] || { echo "took $((t1 - t0)) ms" >&2; exit 1; }
 }
 
+t_statusline_orch_lists_asks() {   # this space's other asks, sorted, `needs you:` dropped; not its own, not other spaces'
+  local o a b c out
+  o=$(fake_agent ho-orch deaf); a=$(fake_agent ho-zeta deaf); b=$(fake_agent ho-greet deaf); fake_agent ho-idle deaf >/dev/null
+  HO_WS=$HO_SB; c=$(fake_agent hx-far deaf); HO_WS=$HO_SA
+  ho_set_tokens "$o" orch owns="orch: toy"
+  ho_set_tokens "$o" card ask="needs you: my own q"
+  ho_set_tokens "$a" card ask="needs you: raise GPU quota?"
+  ho_set_tokens "$b" card ask="formal or casual?" phase=plan
+  ho_set_tokens "$c" card ask="needs you: other space"
+  out=$(echo '{}' | HERDR_PANE_ID=$o "$SL")
+  assert_eq "$(printf 'ask: needs you: my own q\nwaiting on you · greet: formal or casual?\nwaiting on you · zeta: raise GPU quota?')" "$out"
+  ho_set_tokens "$b" card ask=
+  assert_eq "$(printf 'ask: needs you: my own q\nwaiting on you · zeta: raise GPU quota?')" "$(echo '{}' | HERDR_PANE_ID=$o "$SL")"
+}
+
+t_statusline_worker_no_asks() {   # a worker's line is its card only, whatever the others ask
+  local w b
+  w=$(fake_agent ho-w deaf); b=$(fake_agent ho-greet deaf)
+  ho_set_tokens "$w" orch owns="auth api"
+  ho_set_tokens "$w" card phase=code
+  ho_set_tokens "$b" card ask="needs you: x"
+  assert_eq "phase: code" "$(echo '{}' | HERDR_PANE_ID=$w "$SL")"
+}
+
 t_board_lists_only_owned() {
   local p; p=$(fake_agent ho-a deaf)
   ho_set_tokens "$p" orch owns="auth api"
