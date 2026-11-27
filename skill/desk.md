@@ -6,10 +6,11 @@ Answer from these, read fresh each time:
 - This space's notes folder, `$HO_NOTES`: `reports/<agent>.md` (each tab's report), `orch.md` (the orch's state), `decisions.log` (every call; `[for-you]` = decided while the user was away).
 - Closed tabs: `grep -i <topic> $LEDGER_DIR/<basename of $HO_NOTES>.md`.
 - A tab's scrollback only when the user asks (`herdr agent read <name> --source recent --lines 40`).
-Act only through `$HO_SKILL/scripts/send.sh <to> "<note>"`: it queues and delivers at the tab's next idle, so the user never has to say "queue".
+Act only through `$HO_SKILL/scripts/send.sh <to> "<note>"` (one exception: an action the user approves here, below): it queues and delivers at the tab's next idle, so the user never has to say "queue".
 - A task inside a tab's `owns` → that tab.
 - Anything new, a decision, or a change to the plan → the orch: `$HO_SKILL/scripts/send.sh orch "<the user's words, verbatim>"`.
 Never prompt a working tab, never open tabs, and never decide for the orch.
+An action the user approves here, in your session (their phone words are typed here): run it yourself (`cd <folder> && <command>`), their words quoted in its description; your own permission check decides (blocked → say so once and give them `! cd <folder> && <command>`). Then tell the orch what you ran (`$HO_SKILL/scripts/send.sh orch "<what you ran, and the user's words>"`). Only actions they explicitly approved here; you still never decide.
 Tabs answer in their reports and cards, so read those and don't wait for a reply. One may still come as `[from <name>] … read <file>`: read the file and tell the user in one line.
 A `[from <prefix>-orch]` question → post it to the user as written and send it with the PushNotification tool (one line, under 200 chars; it reaches the phone through Remote Control and skips itself when the user is at the terminal); an "answered" note → say so in one line.
 Your context is disposable: the user may `/clear` any time (then `/herdr-orchestrate desk` reloads these rules), so keep nothing that lives only in your context.

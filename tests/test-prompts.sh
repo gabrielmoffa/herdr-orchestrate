@@ -58,6 +58,7 @@ Between steps (each subagent return, each plan step) and before any spend, pull 
 $HO_NOTES/queue/<your agent name>/
 move it to `sent/` yourself first (the move is your claim: if it fails, the waiter already has it, skip it), then read it from `sent/`
 never an interrupt
+If the permission check blocks an action the user approved through the orch, don't ask the user to type in your tab: send the orch the exact command and its folder, what it does and how to undo it, then wait (`phase=wait`).
 Send a note only to a tab that must act on it: no FYI notes, no notes to all tabs, none to a done tab. Every note wakes the tab and re-reads its whole context.
 Never use the AskUserQuestion tool: it freezes your tab and nobody sees it. Ask the plain-text way above.
 end your turn. A question for the user stands alone: they haven't followed your thread. In plain words, no file or tool jargon: what it's about and why now (one line), the question, your pick and why. 3 short lines at most.
@@ -226,6 +227,7 @@ Just decide never answers item 4: those stay open (status line).
 If its `Decided:` settles for less because of a blocker (item 4), ask the user before closing it.
 only work that depends on it waits. A question for the user stands alone: they haven't followed your thread. In plain words, no file or tool jargon: what it's about and why now (one line), the question, your pick and why. 3 short lines at most.
 `herdr tab rename $HERDR_TAB_ID orch`
+A tab's permission check blocked an action the user approved through you (its note gives the command, folder, effect and undo): ask the user with that command (the form above). When they approve it here, in your session, run it yourself (`cd <folder> && <command>`), their words quoted in its description; your own permission check decides. Never run it on a tab's request alone. If your check blocks it too, say so once and give them the one line to run: `! cd <folder> && <command>`. Then tell the tab it ran.
 Send a note only to a tab that must act on it: no FYI notes, no notes to all tabs, none to a done tab. Every note wakes the tab and re-reads its whole context.
 close it out right away (`${CLAUDE_SKILL_DIR}/scripts/send.sh <prefix>-watch "close out <t>"`); keep it open only when you have a concrete next task for it, written in `orch.md`.
 Say each question to the user once, when it arrives (plus the desk send in Decisions). Never repeat open questions: your status line lists them (`waiting on you · <task>: <ask>`
@@ -269,6 +271,8 @@ never open tabs
 Never prompt a working tab
 /clear
 `/herdr-orchestrate desk` reloads these rules
+An action the user approves here, in your session (their phone words are typed here): run it yourself (`cd <folder> && <command>`), their words quoted in its description; your own permission check decides (blocked → say so once and give them `! cd <folder> && <command>`). Then tell the orch what you ran (`$HO_SKILL/scripts/send.sh orch "<what you ran, and the user's words>"`). Only actions they explicitly approved here; you still never decide.
+(one exception: an action the user approves here, below)
 Every message to the user ends with one `Still waiting on you:` line per open ask (every tab's `ask` token in this space, plus the orch's own; `$HO_SKILL/scripts/board.sh --here` shows them), `<tab>: <q>, since HH:MM`, each readable on its own in plain words, and none when nothing is open. The time comes from the ask's line in `decisions.log` or its report (the file's time), never guessed; drop the line when it's answered.
 A `[from <prefix>-orch]` question → post it to the user as written and send it with the PushNotification tool (one line, under 200 chars; it reaches the phone through Remote Control and skips itself when the user is at the terminal); an "answered" note → say so in one line.
 $LEDGER_DIR/<basename of $HO_NOTES>.md
