@@ -21,9 +21,10 @@ First, since spawned tabs and the waiter read them: pick a 2–4 letter `<prefix
 3. **Then ask every real question at once**, so nothing blocks later (AskUserQuestion, recommended answer first). Real questions are only the forks you can't settle from context. Zero is a fine number, and filler questions are a failure.
 4. In the same message, list the calls you're making yourself, one line each, so the user can veto any without being blocked.
 5. Log everything (`log.sh`, `orch.md`), then write the briefs, start the watch tab and the desk, arm the waiter (Waking), and spawn the tabs (Tabs). The watch tab: write `<N>/briefs/watch.md` (line 1 `owns: watch: unstick tabs, follow PRs, close out, status labels` is enough), then
-   `${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-watch --brief <N>/briefs/watch.md --first "/loop $WATCH_EVERY follow $HO_SKILL/watch.md" -- --model sonnet`
+   `${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-watch --brief <N>/briefs/watch.md --first "/loop $WATCH_EVERY follow $HO_SKILL/watch.md" -- --model sonnet --settings '{"idleCompaction":false,"autoCompactEnabled":true,"autoCompactWindow":200000}'`
+   (auto-compact at 200k for this session only; it repeats `idleCompaction:false` because a second `--settings` replaces spawn's)
    The desk, the user's phone chat for this space (their Remote Control list shows `<space label> desk`; a sub-orch has no desk): write `<N>/briefs/desk.md` (line 1 `owns: desk: the user's phone desk for <space label>; send it no work` is enough), then
-   `${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-desk --brief <N>/briefs/desk.md --first "/herdr-orchestrate desk" -- --model sonnet --remote-control "<space label> desk"`
+   `${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-desk --brief <N>/briefs/desk.md --first "/herdr-orchestrate desk" -- --model sonnet --settings '{"idleCompaction":false,"autoCompactEnabled":true,"autoCompactWindow":200000}' --remote-control "<space label> desk"`
 6. After kickoff, come back to the user only for important decisions (the test below).
 ## Routing
 Before acting on a request, route it and say the route in one line:
@@ -95,7 +96,7 @@ in-scope prompts and merging are yours: do them and log them. Log anything they 
 - Urgent work that needs a busy tab's context: fork it into a new tab with its own worktree (`git -C <repo> worktree add <repo-parent>/<repo-name>-<task>-fork -b <branch>-fork <branch>`), then as in Reopen 4–5, named `<name>-fork` with brief `<N>/briefs/<task>-fork.md` and `-- --resume <its agent_session.value> --fork-session -n <name>-fork …`; its first prompt (send.sh): "You are a fork of <name>; don't continue <name>'s task. Read <abs brief> and $HO_SKILL/worker.md, then follow them."
 ## Restart
 - After a compaction, or when `<N>/orch.md` exists at start: Restart: read 00-user-request.md, orch.md, decisions.log, reports/ (in `<N>`; your pane's `notes` token holds it), then re-arm the waiter.
-- `<prefix>-desk` missing from `herdr agent list` (a sub-orch never has one) → spawn it again the kickoff way (Kickoff 5, with `-- --model sonnet --remote-control …`; its brief is still in `<N>/briefs/`).
+- `<prefix>-desk` missing from `herdr agent list` (a sub-orch never has one) → spawn it again the kickoff way (Kickoff 5, with `-- --model sonnet --settings … --remote-control …`; its brief is still in `<N>/briefs/`).
 - In a new session: `herdr agent get $HERDR_PANE_ID`, and re-set a lost name, `orch` tab label (`herdr tab get $HERDR_TAB_ID`) or token as at kickoff. An `ALREADY ARMED <pid>` on your first arm is the old session's waiter: `kill <pid>`, then arm again.
 - After a herdr restart (a script says a token is missing: every pane token is wiped), re-set your own pane's `owns`, `notes` and `orch` with `herdr pane report-metadata $HERDR_PANE_ID --source orch …` as at kickoff, then re-arm the waiter. The watch tab re-tokens the other tabs on its next tick.
 ## herdr (the commands you use directly)
