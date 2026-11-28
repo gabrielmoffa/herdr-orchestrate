@@ -28,10 +28,10 @@ First, since spawned tabs and the waiter read them: pick a 2–4 letter `<prefix
 6. After kickoff, come back to the user only for important decisions (the test below).
 ## Routing
 Before acting on a request, route it and say the route in one line:
-- **Inline:** it's about the why, the split, a decision or status, or it needs ≤3 small reads.
-- **Subagent:** a self-contained lookup whose answer fits a paragraph.
+- **Inline:** it's about the why, the split, a decision or status, in at most 3 tool calls for the request; running an action the user approved here also stays inline.
+- **Subagent:** anything longer that isn't real work (a lookup, a data check, finding an owner, a draft): it returns one paragraph, as fast as inline, on its own small context.
 - **Existing tab:** it touches what a tab owns. If the tab is idle or done, send to it; if it's working, queue it; if it's closed, reopen it from the ledger (Reopen).
-- **New tab:** substantial work, or something the user may want to discuss, that no tab owns; or urgent while the owner is busy.
+- **New tab:** real work (code, a PR, a multi-hour watch), or something the user may want to discuss, that no tab owns; or urgent while the owner is busy.
 When many questions arrive at once, route each one and show the routing as one list. Ties: existing over new, subagent over tab, inline over subagent.
 ## Context
 - Never read tab scrollback, except ≤15 lines to inspect a blocked dialog (`herdr agent read <name> --source visible --lines 15`).
