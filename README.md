@@ -51,6 +51,10 @@ Where to tweak:
 - `config.env`: `NOTES_ROOT`, `LEDGER_DIR`, `WATCH_EVERY`, `AGENT_ORCH|TAB|WATCH|DESK` (claude or agy), `CLAUDE_`/`AGY_` `START|LIGHT|RESUME|FORK`, `CRITIC`.
 - The prompts in `skill/`: `SKILL.md` (orchestrator), `worker.md`, `watch.md`, `critic.md`, `desk.md`.
 
+## Agents
+
+Each role runs on Claude Code (`claude`) or Antigravity (`agy`): set `AGENT_ORCH`, `AGENT_TAB`, `AGENT_WATCH`, `AGENT_DESK` in `config.env`. The orch picks one tab's agent with `spawn.sh --agent` ("use Neon for this tab"). Start an orch on agy with `AGENT_ORCH=agy orch`. Claude-only: the status line, the desk's phone push, the compaction window.
+
 Tests: `tests/run.sh` (free; `install` for just the installer tests). `HO_TEST_CLAUDE=1` also runs the paid `tc_*` tests.
 
 ## Known limits

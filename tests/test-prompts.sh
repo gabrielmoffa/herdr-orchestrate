@@ -40,13 +40,16 @@ phase=pr
 ask=
 wrong guess would surprise them later or be costly to undo
 $HO_SKILL/critic.md
+write `$HO_SKILL/critic.md` with its `<...>` filled in to a file and run `$HO_SKILL/scripts/critic.sh <that file>` (a second opinion from the model in `CRITIC`)
+Before `gh pr create`: review your diff once (Claude Code: `/code-review high`, never `--fix`; another agent: its own review)
+Never use a question box (an ask-the-user tool): it freezes your tab and nobody sees it.
+Never message a peer another way (no agent messaging tool, no `herdr agent prompt`)
 /code-review high
 --fix
 Review: N found, X fixed, Y skipped
 $HO_SKILL/scripts/board.sh
 $HO_SKILL/scripts/send.sh
 waiting on
-SendMessage
 URGENT from
 DONE|NEEDS-USER|BLOCKED
 reports/
@@ -61,7 +64,6 @@ never an interrupt
 for each numbered `<n>-*.md` (numbers pass 999: `1000-…`), lowest number first (`ls … | sort -n`)
 If the permission check blocks an action the user approved through the orch, don't ask the user to type in your tab: send the orch the exact command and its folder, what it does and how to undo it, then wait (`phase=wait`).
 Send a note only to a tab that must act on it: no FYI notes, no notes to all tabs, none to a done tab. Every note wakes the tab and re-reads its whole context.
-Never use the AskUserQuestion tool: it freezes your tab and nobody sees it. Ask the plain-text way above.
 end your turn. A question for the user stands alone: they haven't followed your thread. In plain words, no file or tool jargon: what it's about and why now (one line), the question, your pick and why. 3 short lines at most.
 4. Blocked by something the user can fix (quota, stockout, login, access, budget): use the best workaround that keeps the quality, and ask for the real fix. Never settle for less (a smaller model or sample, the laptop instead of a GPU, a dropped part) just because something isn't working.
 EOF
@@ -96,10 +98,14 @@ $HO_SKILL/scripts/board.sh --here
 holding numbered `<n>-*.md` files (`1000-…` too)
 Approve (`herdr agent send-keys <t> 1`) only when its path or command is clearly inside the tab's cwd (`.result.agent.cwd`) and its brief
 Anything unclear → `$HO_SKILL/scripts/send.sh orch "<t> asks: <request>"`; never a guess.
-Any other dialog (e.g. folder trust, or an AskUserQuestion question box)
+Any other dialog (e.g. folder trust, or a question box)
+Idle or done, and its screen's last output (`herdr agent read <t> --source visible --lines 15`) is a usage limit or an API error → `$HO_SKILL/scripts/send.sh <t> "continue"`
+Working with the same `phase` and `doing` for 30+ minutes (keep `<t> <phase> <doing> <MM-DD HH:MM first seen>` lines in `$HO_NOTES/watch-seen.md`, rewritten each round) → `$HO_SKILL/scripts/send.sh orch "<t> stalled: working, card unchanged for 30+ min"`
+herdr state, its card and its screen tail
+`date · name · <agent> · session ids · cwd · repo · branch · PR · knows: <one line>`
+`agent` (claude|agy)
 send-keys
 blind Enter
-isApiErrorMessage
 "continue"
 30
 gh pr view
@@ -246,6 +252,8 @@ When you ask the user a question (it passed the test), also `$HO_SKILL/scripts/s
 `[from <prefix>-desk]` carries the user's words
 agent tabs
 `echo "$HO_SKILL"` prints nothing → set it to this skill's folder (the folder this SKILL.md is in) and run `cat $HO_SKILL/../config.env` once
+from then on write `$HO_SKILL` as that absolute path
+a spawn with `--first` or `--skill`: `herdr agent prompt <name> "<that text>"`, the text being the skill entry for its kind (`/herdr-orchestrate <args>` for claude; `Read $HO_SKILL/SKILL.md and follow it. Arguments: <args>` for agy)
 The user's words (this skill's arguments, or the text after `Arguments:` in the prompt that sent you here): $ARGUMENTS
 (in one message, each with your recommended answer first)
 $HO_SKILL/scripts/spawn.sh <prefix>-watch --role watch --brief <N>/briefs/watch.md --first "Every $WATCH_EVERY, do the watch round in $HO_SKILL/watch.md: one round now, then schedule it to repeat yourself; one schedule only."
@@ -282,12 +290,12 @@ verbatim
 never decide for the orch
 never open tabs
 Never prompt a working tab
-/clear
-`/herdr-orchestrate desk` reloads these rules
+clear your context
 An action the user approves here, in your session (their phone words are typed here): run it yourself (`cd <folder> && <command>`), their words quoted in its description; your own permission check decides (blocked → say so once and give them `! cd <folder> && <command>`). Then tell the orch what you ran (`$HO_SKILL/scripts/send.sh orch "<what you ran, and the user's words>"`). Only actions they explicitly approved here; you still never decide.
 (one exception: an action the user approves here, below)
 Every message to the user ends with one `Still waiting on you:` line per open ask (every tab's `ask` token in this space, plus the orch's own; `$HO_SKILL/scripts/board.sh --here` shows them), `<tab>: <q>, since HH:MM`, each readable on its own in plain words, and none when nothing is open. The time comes from the ask's line in `decisions.log` or its report (the file's time), never guessed; drop the line when it's answered.
-A `[from <prefix>-orch]` question → post it to the user as written and send it with the PushNotification tool (one line, under 200 chars; it reaches the phone through Remote Control and skips itself when the user is at the terminal); an "answered" note → say so in one line.
+A `[from <prefix>-orch]` question → post it to the user as written and, if your agent can push to the phone, send it as a push notification (one line, under 200 chars); an "answered" note → say so in one line.
+the user may clear your context any time (then your first prompt again reloads these rules: `/herdr-orchestrate desk`, or `Read $HO_SKILL/SKILL.md and follow it. Arguments: desk`)
 $LEDGER_DIR/<basename of $HO_NOTES>.md
 decisions.log
 orch.md
@@ -301,12 +309,13 @@ EOF
   _full_script_paths desk.md
 }
 
-t_prompts_agent_neutral() {   # SKILL.md names no agent-specific tool or flag
-  local p bad
-  for p in CLAUDE_SKILL_DIR run_in_background /loop AskUserQuestion PushNotification SendMessage ListAgents .claude/projects isApiErrorMessage -- --fork-session --remote-control --settings '--model ' 'claude -' CLAUDE_ARGS; do
-    [ "$p" = -- ] && continue
-    bad=$(grep -nF -- "$p" "$SK/SKILL.md" || true)
-    [ -z "$bad" ] || { echo "skill/SKILL.md names '$p': $bad" >&2; exit 1; }
+t_prompts_agent_neutral() {   # no skill/*.md names an agent-specific tool or flag (only /code-review and /herdr-orchestrate)
+  local p bad f
+  for f in "$SK"/*.md; do
+    for p in CLAUDE_SKILL_DIR run_in_background /loop AskUserQuestion PushNotification SendMessage ListAgents .claude/projects isApiErrorMessage --fork-session --remote-control --settings '--model ' 'claude -' CLAUDE_ARGS; do
+      bad=$(grep -nF -- "$p" "$f" || true)
+      [ -z "$bad" ] || { echo "skill/${f##*/} names '$p': $bad" >&2; exit 1; }
+    done
   done
 }
 
