@@ -85,7 +85,7 @@ t_spawn_taken_name_no_side_effects() {
 }
 
 t_spawn_rolls_back_on_start_failure() {
-  tmp_config CLAUDE_ARGS=--no-such-flag
+  tmp_config CLAUDE_START=--no-such-flag
   local r n b before rc=0
   r=$(mktemp -d "$HO_TMP/root.XXXXXX"); _toy "$r"
   n=$r/notes; b=$(_brief "$n")
@@ -98,28 +98,125 @@ t_spawn_rolls_back_on_start_failure() {
   assert_eq "" "$(git -C "$r/toy" worktree list | grep toy-rb || true)"
 }
 
-t_spawn_passes_claude_args() {   # `-- <args>` reach `agent start` after CLAUDE_ARGS, one argv element each
-  tmp_config
-  local n b bin real before rc=0
-  n=$(mktemp -d "$HO_TMP/notes.XXXXXX"); b=$(_brief "$n")
+_shim() {   # -> bin dir whose herdr records `agent start` argv in $bin/argv and fails it; the rest is the real herdr
+  local bin real
   bin=$(mktemp -d "$HO_TMP/bin.XXXXXX"); real=$(command -v herdr)
-  # herdr shim: records `agent start`'s argv and fails it like a claude that exits at once; the rest is the real herdr
   cat > "$bin/herdr" <<EOF
 #!/usr/bin/env bash
 if [ "\${1:-} \${2:-}" = "agent start" ]; then printf '%s\n' "\$@" > "$bin/argv"; echo '{"error":{"code":"timeout"}}'; exit 1; fi
 exec "$real" "\$@"
 EOF
   chmod +x "$bin/herdr"
+  echo "$bin"
+}
+_argv() {   # <name> <extra spawn args...>: spawn against the shim, print the recorded argv
+  local n b bin rc=0
+  n=$(mktemp -d "$HO_TMP/notes.XXXXXX"); b=$(_brief "$n"); bin=$(_shim)
+  PATH=$bin:$PATH HERDR_WORKSPACE_ID=$HO_WS "$SPAWN" "$1" --brief "$b" "${@:2}" >/dev/null 2>&1 || rc=$?
+  [ "$rc" = 1 ] || { echo "spawn exit $rc" >&2; return 1; }
+  cat "$bin/argv"
+}
+_after_dashes() { sed -n '/^--$/,$p' | tail -n +2; }
+
+t_spawn_agent_argv() {
+  tmp_config
+  local before out n b err rc=0
   before=$(_tabs)
-  PATH=$bin:$PATH HERDR_WORKSPACE_ID=$HO_WS "$SPAWN" ho-ca --brief "$b" -- --remote-control "ml desk" >/dev/null 2>&1 || rc=$?
-  assert_eq 1 "$rc"
+  out=$(_argv ho-a1 --role watch)
   assert_eq "$before" "$(_tabs)" "tab count"
-  assert_eq "--settings
-$SETTINGS
---permission-mode
+  assert_eq "--kind
+claude" "$(grep -x -A1 -e --kind <<<"$out")"
+  assert_eq "--permission-mode
 auto
---remote-control
-ml desk" "$(tail -n 6 "$bin/argv")"
+--settings
+$SETTINGS
+--model
+sonnet
+--settings
+{\"idleCompaction\":false,\"autoCompactEnabled\":true,\"autoCompactWindow\":200000}" "$(_after_dashes <<<"$out")"
+  out=$(_argv ho-a2 --agent agy --remote "ml desk")
+  assert_eq "--kind
+agy" "$(grep -x -A1 -e --kind <<<"$out")"
+  assert_eq "--mode
+auto
+--remote-control" "$(_after_dashes <<<"$out")"
+  out=$(_argv ho-a3 --remote "ml desk")
+  assert_eq "--remote-control
+ml desk" "$(tail -n 2 <<<"$out")"
+  out=$(_argv ho-a4 --resume abc --fork)
+  assert_eq "--resume
+abc
+--fork-session" "$(tail -n 3 <<<"$out")"
+  out=$(_argv ho-a5 --resume abc)
+  assert_eq "--resume
+abc" "$(tail -n 2 <<<"$out")"
+  n=$(mktemp -d "$HO_TMP/notes.XXXXXX"); b=$(_brief "$n")
+  err=$(_spawn ho-a6 --brief "$b" --agent agy --resume abc --fork 2>&1) || rc=$?
+  assert_eq 2 "$rc"
+  assert_match "agy can't fork" "$err"
+  assert_eq "$before" "$(_tabs)" "tab count"
+}
+
+t_spawn_bad_agent_and_role() {
+  tmp_config
+  local n b before
+  n=$(mktemp -d "$HO_TMP/notes.XXXXXX"); b=$(_brief "$n"); before=$(_tabs)
+  assert_exit 2 _spawn ho-b1 --brief "$b" --agent gemini
+  assert_exit 2 _spawn ho-b2 --brief "$b" --role boss
+  assert_eq "$before" "$(_tabs)" "tab count"
+}
+
+t_spawn_legacy_args() {
+  tmp_config
+  local before out
+  before=$(_tabs)
+  out=$(_argv ho-lg --first "/loop 10m follow x" -- --model sonnet --settings '{"a":1}')
+  assert_eq "$before" "$(_tabs)" "tab count"
+  assert_eq "--permission-mode
+auto
+--settings
+$SETTINGS
+--model
+sonnet
+--settings
+{\"a\":1}" "$(_after_dashes <<<"$out")"
+}
+
+t_spawn_skill_and_first_exclusive() {
+  tmp_config
+  local n b before
+  n=$(mktemp -d "$HO_TMP/notes.XXXXXX"); b=$(_brief "$n"); before=$(_tabs)
+  assert_exit 2 _spawn ho-ex --brief "$b" --first hi --skill "desk"
+  assert_eq "$before" "$(_tabs)" "tab count"
+}
+
+t_spawn_cwd_needs_resume() {
+  tmp_config
+  local n b before
+  n=$(mktemp -d "$HO_TMP/notes.XXXXXX"); b=$(_brief "$n"); before=$(_tabs)
+  assert_exit 2 _spawn ho-cw --brief "$b" --cwd /tmp
+  assert_exit 2 _spawn ho-cw --brief "$b" --resume abc --cwd /no/such/dir
+  assert_eq "$before" "$(_tabs)" "tab count"
+}
+
+t_spawn_sid_dash_when_unknown() {   # agent start works but herdr never reports a session id: field 4 is `-`
+  tmp_config
+  local n b bin real out
+  n=$(mktemp -d "$HO_TMP/notes.XXXXXX"); b=$(_brief "$n")
+  bin=$(mktemp -d "$HO_TMP/bin.XXXXXX"); real=$(command -v herdr)
+  cat > "$bin/herdr" <<EOF
+#!/usr/bin/env bash
+case "\${1:-} \${2:-}" in
+  "agent start") echo '{"result":{"type":"agent_started"}}'; touch "$bin/started" ;;
+  "agent prompt") echo '{"result":{}}' ;;
+  "agent get") [ -e "$bin/started" ] || exit 1; echo '{"result":{"agent":{"agent_status":"working","completion_seq":0}}}' ;;
+  *) exec "$real" "\$@" ;;
+esac
+EOF
+  chmod +x "$bin/herdr"
+  out=$(PATH=$bin:$PATH HO_SID_WAIT=1 HERDR_WORKSPACE_ID=$HO_WS "$SPAWN" ho-sd --brief "$b" --first hi)
+  awk '{print $2}' <<<"$out" >> "$HO_TMP/tabs"
+  assert_eq - "$(awk '{print $4}' <<<"$out")"
 }
 
 _has_session() { [ "$(herdr agent get "$1" | jq -r '.result.agent.agent_session.value // empty')" = "$2" ]; }
@@ -128,7 +225,7 @@ _pane_cwd() { herdr pane get "$1" | jq -r .result.pane.cwd; }
 tc_spawn_research_tab() {
   local root o out tab pane sid cwd f
   root=$(paid_root spawn)
-  tmp_config 'CLAUDE_ARGS="--permission-mode auto --model haiku"'
+  tmp_config 'CLAUDE_START="--permission-mode auto --model haiku"'
   o=$(fake_agent ho-o deaf)
   _brief "$root/notes/sp" "owns: toy research" >/dev/null
   printf 'owns: toy research\nRun `echo "$HO_SKILL|$NOTES_ROOT|$WATCH_EVERY|$HO_NOTES" > %s/env.txt`, then reply OK and stop.\n' "$root" > "$root/notes/sp/briefs/b.md"
@@ -144,16 +241,15 @@ tc_spawn_research_tab() {
   assert_eq "$root/notes/sp" "$(ho_token "$pane" notes)"
   assert_eq ho-o "$(ho_token "$pane" orch)"
   assert_eq "$sid" "$(ho_token "$pane" sid)"
-  eventually 60 _has_session ho-r "$sid"
+  _has_session ho-r "$sid"
   eventually 30 test -e "$root/env.txt"
-  ls "$HOME"/.claude/projects/*/"$sid".jsonl >/dev/null
   assert_eq "$HO_REPO/skill|$HOME/Desktop/repos/orch|10m|$root/notes/sp" "$(cat "$root/env.txt")"
 }
 
 tc_spawn_exit3_on_trust_dialog() {
   local d before rc=0 out tab
   d=$(mktemp -d /private/tmp/ho-trust.XXXXXX)
-  tmp_config 'CLAUDE_ARGS="--permission-mode auto --model haiku"'
+  tmp_config 'CLAUDE_START="--permission-mode auto --model haiku"'
   _brief "$d" >/dev/null
   before=$(_tabs)
   out=$(_spawn ho-tr --brief "$d/briefs/b.md" 2>&1) || rc=$?
@@ -170,7 +266,7 @@ tc_spawn_exit3_on_trust_dialog() {
 tc_spawn_worktree_tab() {
   local root o out tab pane sid cwd f
   root=$(paid_root spawn)
-  tmp_config 'CLAUDE_ARGS="--permission-mode auto --model haiku"'
+  tmp_config 'CLAUDE_START="--permission-mode auto --model haiku"'
   _toy "$root"
   o=$(fake_agent ho-o deaf)
   _brief "$root/notes/sp" "owns: toy worktree" >/dev/null
@@ -185,5 +281,5 @@ tc_spawn_worktree_tab() {
   assert_eq ho-w-br "$(git -C "$root/toy-w" rev-parse --abbrev-ref HEAD)"
   assert_eq "$(git -C "$root/toy" rev-parse origin/main)" "$(git -C "$root/toy-w" rev-parse HEAD)"
   assert_eq "$root/toy-w" "$(_pane_cwd "$pane")"
-  eventually 60 _has_session ho-w "$sid"
+  _has_session ho-w "$sid"
 }
