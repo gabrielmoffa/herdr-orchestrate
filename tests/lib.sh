@@ -101,14 +101,15 @@ _is_claude_argv0() {
   herdr pane process-info --pane "$1" | jq -e '.result.process_info.foreground_processes[] | select(.argv[0]=="claude")'
 }
 
-fake_agent() {   # <name> [auto|deaf] [notes] -> pane id
-  local name=$1 mode=${2:-auto} notes=${3:-} out tab pane
+fake_agent() {   # <name> [auto|deaf|mute] [notes] -> pane id (mute = deaf with the tty echo off)
+  local name=$1 mode=${2:-auto} notes=${3:-} out tab pane pre=
+  [ "$mode" = mute ] && pre='stty -echo; '
   out=$(herdr tab create --workspace "$HO_WS" --label "$name" --no-focus)
   tab=$(jq -r .result.tab.tab_id <<<"$out")
   pane=$(jq -r .result.root_pane.pane_id <<<"$out")
   echo "$tab" >> "$HO_TMP/tabs"
   : > "$(inbox_of "$pane")"
-  herdr pane run "$pane" "FAKE_TURN=${FAKE_TURN:-1} HERDR_SOCKET_PATH=$HERDR_SOCKET_PATH exec -a claude bash $HO_REPO/tests/fake-agent.sh $mode $pane $(inbox_of "$pane")" >/dev/null
+  herdr pane run "$pane" "${pre}FAKE_TURN=${FAKE_TURN:-1} HERDR_SOCKET_PATH=$HERDR_SOCKET_PATH exec -a claude bash $HO_REPO/tests/fake-agent.sh $mode $pane $(inbox_of "$pane")" >/dev/null
   eventually 10 _is_claude_argv0 "$pane" || return 1
   herdr pane report-agent "$pane" --source fake --agent claude --state idle >/dev/null
   herdr agent rename "$pane" "$name" >/dev/null

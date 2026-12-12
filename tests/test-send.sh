@@ -16,7 +16,7 @@ _inbox_lines() { wc -l < "$(inbox_of "$1")" | tr -d ' '; }
 _inbox_has() { [ "$(_inbox_lines "$1")" -ge "$2" ]; }
 _dead() { ! kill -0 "$1" 2>/dev/null; }
 _ptr() { echo "[from $1] New message, not a reply to anything you asked: read $2"; }
-_no_pending() { ! ls "$Q"/[0-9][0-9][0-9]-*.md >/dev/null 2>&1; }
+_no_pending() { ! ls "$Q"/[0-9]*-*.md >/dev/null 2>&1; }
 _no_waiter() { [ ! -e "$Q/.waiter" ]; }
 
 t_send_writes_pending_file() {
@@ -35,6 +35,21 @@ t_send_numbers_continue_after_sent() {
   eventually 10 _no_pending
   eventually 5 _no_waiter
   assert_eq "$Q/002-ho-s.md" "$(_send ho-r two)"
+}
+
+t_queue_past_999_in_number_order() {   # live queues are in the hundreds: 999 → 1000 → 1001, delivered lowest number first
+  _setup
+  mkdir -p "$Q/sent"; echo old > "$Q/sent/998-ho-x.md"
+  fake_state "$R" working
+  assert_eq "$Q/999-ho-s.md" "$(_send ho-r a)"
+  assert_eq "$Q/1000-ho-s.md" "$(_send ho-r b)"
+  assert_eq "$Q/1001-ho-s.md" "$(_send ho-r c)"
+  fake_state "$R" idle
+  eventually 20 _inbox_has "$R" 3
+  eventually 10 _no_pending
+  assert_eq "$(_ptr ho-s "$Q/sent/999-ho-s.md")" "$(sed -n 1p "$(inbox_of "$R")")"
+  assert_eq "$(_ptr ho-s "$Q/sent/1000-ho-s.md")" "$(sed -n 2p "$(inbox_of "$R")")"
+  assert_eq "$(_ptr ho-s "$Q/sent/1001-ho-s.md")" "$(sed -n 3p "$(inbox_of "$R")")"
 }
 
 t_send_file_argument() {

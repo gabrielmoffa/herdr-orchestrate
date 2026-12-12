@@ -58,6 +58,7 @@ Between steps (each subagent return, each plan step) and before any spend, pull 
 $HO_NOTES/queue/<your agent name>/
 move it to `sent/` yourself first (the move is your claim: if it fails, the waiter already has it, skip it), then read it from `sent/`
 never an interrupt
+for each numbered `<n>-*.md` (numbers pass 999: `1000-…`), lowest number first (`ls … | sort -n`)
 If the permission check blocks an action the user approved through the orch, don't ask the user to type in your tab: send the orch the exact command and its folder, what it does and how to undo it, then wait (`phase=wait`).
 Send a note only to a tab that must act on it: no FYI notes, no notes to all tabs, none to a done tab. Every note wakes the tab and re-reads its whole context.
 Never use the AskUserQuestion tool: it freezes your tab and nobody sees it. Ask the plain-text way above.
@@ -92,6 +93,7 @@ EOF
 t_watch_phrases() {
   _phrases watch.md F <<'EOF'
 $HO_SKILL/scripts/board.sh --here
+holding numbered `<n>-*.md` files (`1000-…` too)
 Approve (`herdr agent send-keys <t> 1`) only when its path or command is clearly inside the tab's cwd (`.result.agent.cwd`) and its brief
 Anything unclear → `$HO_SKILL/scripts/send.sh orch "<t> asks: <request>"`; never a guess.
 Any other dialog (e.g. folder trust, or an AskUserQuestion question box)
@@ -133,7 +135,7 @@ working: leave it
 says to close regardless
 once (skip if the sender's
 undelivered to <t> (closed): <file path>
-minus its leading `NNN-` and trailing `.md`
+minus its leading number and `-` and trailing `.md`
 `003-demo-watch.md` → `demo-watch`
 in the orch note instead
 $HO_SKILL/scripts/log.sh "<what> · <why>"

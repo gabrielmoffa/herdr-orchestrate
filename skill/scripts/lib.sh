@@ -71,14 +71,26 @@ _ho_started() {   # <agent> <c0> <tries>
   return 1
 }
 
+_ho_in_view() {   # <text> <screen>: the text's last 40 non-space chars (all of a shorter one) are on the screen.
+  # Whitespace is dropped from both, since wrapping only moves it. bash 3.2's ${t: -40} is empty for short t: not used.
+  local t s
+  t=$(printf '%s' "$1" | tr -d '[:space:]')
+  if [ "${#t}" -gt 40 ]; then t=${t:${#t}-40}; fi
+  [ -n "$t" ] || return 1
+  s=$(printf '%s' "$2" | tr -d '[:space:]')
+  case $s in *"$t"*) return 0 ;; esac
+  return 1
+}
+
 ho_deliver() {   # <agent> <text> -> 0 delivered | 1 undelivered | 2 refused
-  local c0 tail vis
+  local c0 vis
   c0=$(herdr agent get "$1" 2>/dev/null | jq -r '.result.agent.completion_seq // 0') || c0=0
   herdr agent prompt "$1" "$2" >/dev/null 2>&1 || return 2
   _ho_started "$1" "${c0:-0}" 10 && return 0
-  tail=${2##*$'\n'}; tail=${tail: -40}
-  vis=$(herdr agent read "$1" --source visible --lines 40 2>/dev/null) || true
-  case $vis in *"$tail"*) ;; *) return 1 ;; esac
+  # one Enter, only when our text is visibly typed in and no dialog is up (a blind Enter would answer it)
+  [ "$(herdr agent get "$1" 2>/dev/null | jq -r '.result.agent.agent_status // empty')" != blocked ] || return 1
+  vis=$(herdr agent read "$1" --source visible --lines 40 2>/dev/null) || return 1
+  _ho_in_view "$2" "$vis" || return 1
   herdr agent send-keys "$1" enter >/dev/null 2>&1 || return 1
   _ho_started "$1" "${c0:-0}" 10
 }

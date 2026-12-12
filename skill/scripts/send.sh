@@ -54,7 +54,18 @@ waiter() {   # <to>
     return $ok
   }
   release() { if [ "$(cat "$q/.waiter" 2>/dev/null)" = "$$" ]; then rm -f "$q/.waiter"; fi; }
-  first() { f=; for f in "$q"/[0-9][0-9][0-9]-*.md; do [ -e "$f" ] && return 0; done; f=; }
+  first() {   # f = the lowest-numbered pending note; numbers grow past 999 (1000-…), so compare them as numbers
+    local g k min=
+    f=
+    for g in "$q"/[0-9]*-*.md; do
+      [ -e "$g" ] || continue
+      k=${g##*/}; k=${k%%-*}
+      case $k in ''|*[!0-9]*) continue ;; esac
+      k=$((10#$k))
+      if [ -z "$min" ] || [ "$k" -lt "$min" ]; then min=$k f=$g; fi
+    done
+    return 0
+  }
   acquire || exit 0
   trap release EXIT
   while :; do
@@ -72,7 +83,7 @@ waiter() {   # <to>
     base=${f##*/}
     s=$q/sent/$base
     mv "$f" "$s" 2>/dev/null || { [ -e "$f" ] && exit 1; continue; }   # gone = the tab pulled it itself: skip
-    from=${base#???-}; from=${from%.md}
+    from=${base#*-}; from=${from%.md}
     rc=0
     ho_deliver "$to" "[from $from] New message, not a reply to anything you asked: read $s" || rc=$?
     if [ "$rc" = 1 ]; then mv "$s" "$q/UNDELIVERED-$base"; exit 0; fi
@@ -99,9 +110,11 @@ q=$(queue_of "$to")
 mkdir -p "$q/sent"
 
 n=0
-for f in "$q"/[0-9][0-9][0-9]-*.md "$q"/sent/[0-9][0-9][0-9]-*.md "$q"/UNDELIVERED-[0-9][0-9][0-9]-*.md; do
+for f in "$q"/[0-9]*-*.md "$q"/sent/[0-9]*-*.md "$q"/UNDELIVERED-[0-9]*-*.md; do   # %03d grows past 999: 1000-…
   [ -e "$f" ] || continue
-  b=${f##*/}; b=${b#UNDELIVERED-}; b=$((10#${b%%-*}))
+  b=${f##*/}; b=${b#UNDELIVERED-}; b=${b%%-*}
+  case $b in ''|*[!0-9]*) continue ;; esac
+  b=$((10#$b))
   [ "$b" -gt "$n" ] && n=$b
 done
 tmp=$q/.tmp.$$

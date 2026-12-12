@@ -92,6 +92,24 @@ t_deliver_undelivered() {
   assert_eq "" "$(sed -n 2p "$f")" "the single enter"
 }
 
+t_deliver_hidden_text_no_enter() {   # a short text that never shows on screen gets no blind Enter
+  local p rc=0 f; p=$(fake_agent ho-m mute); f=$(inbox_of "$p")
+  ho_deliver ho-m "nobody home" || rc=$?
+  assert_eq 1 "$rc"
+  sleep 1
+  assert_eq 1 "$(wc -l < "$f" | tr -d ' ')" "inbox lines: the prompt's own line, no extra Enter"
+}
+
+t_in_view() {   # whitespace-free match of the text's last 40 non-space chars; short texts whole
+  local long; long="read /Users/x/Desktop/repos/orch/demo/queue/demo-train/sent/1000-demo-orch.md"
+  assert_exit 0 _ho_in_view "nobody home" "$(printf '  \xe2\x9d\xaf nobody home\n')"
+  assert_exit 1 _ho_in_view "nobody home" "$(printf 'something else\n\xe2\x9d\xaf \n')"
+  assert_exit 1 _ho_in_view "" "anything"
+  assert_exit 0 _ho_in_view "$long" "$(printf '\xe2\x9d\xaf read /Users/x/Desktop/repos/orch/demo/queue/demo-tr\n  ain/sent/1000-demo-orch.md\n')"
+  assert_exit 1 _ho_in_view "$long" "$(printf '\xe2\x9d\xaf read /Users/x/Desktop/repos/orch/demo/queue/\n')"
+  assert_exit 0 _ho_in_view "$(printf 'line one\nlast line here')" "$(printf '  line one\n  last line\n  here\n')"
+}
+
 t_deliver_refused() {
   local p rc=0; p=$(fake_agent ho-r auto)
   fake_state "$p" blocked
