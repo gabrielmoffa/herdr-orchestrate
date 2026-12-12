@@ -41,6 +41,19 @@ tmp_config() {   # [KEY=VAL...]
     echo 'LEDGER_DIR=~/.claude/tab-ledger'
     echo 'WATCH_EVERY=10m'
     echo 'CLAUDE_ARGS="--permission-mode auto"'
+    echo 'AGENT_ORCH=claude'
+    echo 'AGENT_TAB=claude'
+    echo 'AGENT_WATCH=claude'
+    echo 'AGENT_DESK=claude'
+    echo "CLAUDE_START='--permission-mode auto --settings {\"idleCompaction\":false}'"
+    echo "AGY_START='--mode auto'"
+    echo "CLAUDE_LIGHT='--model sonnet --settings {\"idleCompaction\":false,\"autoCompactEnabled\":true,\"autoCompactWindow\":200000}'"
+    echo "AGY_LIGHT=''"
+    echo "CLAUDE_RESUME='--resume'"
+    echo "AGY_RESUME='--conversation'"
+    echo "CLAUDE_FORK='--fork-session'"
+    echo "AGY_FORK=''"
+    echo "CRITIC='claude -p'"
     for kv in "$@"; do printf '%s\n' "$kv"; done
   } > "$f"
   export HO_CONFIG=$f

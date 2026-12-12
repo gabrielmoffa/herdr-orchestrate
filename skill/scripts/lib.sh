@@ -20,6 +20,34 @@ ho_load_config() {
   HO_CONFIG=$cfg
   HO_SKILL=$_HO_ROOT/skill
   export NOTES_ROOT LEDGER_DIR WATCH_EVERY CLAUDE_ARGS HO_CONFIG HO_SKILL
+  export AGENT_ORCH AGENT_TAB AGENT_WATCH AGENT_DESK CLAUDE_START AGY_START CLAUDE_LIGHT AGY_LIGHT
+  export CLAUDE_RESUME AGY_RESUME CLAUDE_FORK AGY_FORK CRITIC
+}
+
+ho_agent_kind() {   # <tab|watch|desk|orch> -> claude|agy
+  local var kind
+  case ${1:-} in tab|watch|desk|orch) ;; *) echo "ho_agent_kind: unknown role '${1:-}'" >&2; return 2 ;; esac
+  var=AGENT_$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')
+  kind=${!var:-}
+  case $kind in claude|agy) echo "$kind" ;; *) echo "ho_agent_kind: $var='$kind' is not claude or agy" >&2; return 2 ;; esac
+}
+
+ho_agent_args() {   # <claude|agy> <role> -> launch words, one per line
+  local up var w
+  up=$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')
+  var=${up}_START
+  for w in ${!var:-}; do printf '%s\n' "$w"; done
+  case ${2:-} in watch|desk)
+    var=${up}_LIGHT
+    for w in ${!var:-}; do printf '%s\n' "$w"; done ;;
+  esac
+}
+
+ho_entry() {   # <claude|agy> <args> -> the skill entry prompt
+  case $1 in
+    claude) echo "/herdr-orchestrate $2" ;;
+    *) echo "Read $HO_SKILL/SKILL.md and follow it. Arguments: $2" ;;
+  esac
 }
 
 ho_ms() {   # <N|Ns|Nm|Nh> -> milliseconds

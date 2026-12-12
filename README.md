@@ -48,7 +48,7 @@ To undo: delete the two symlinks, and copy each `settings.json.bak-<time>` and `
 
 Where to tweak:
 
-- `config.env`: `NOTES_ROOT`, `LEDGER_DIR`, `WATCH_EVERY`, `CLAUDE_ARGS`.
+- `config.env`: `NOTES_ROOT`, `LEDGER_DIR`, `WATCH_EVERY`, `CLAUDE_ARGS`, `AGENT_ORCH|TAB|WATCH|DESK` (claude or agy), `CLAUDE_`/`AGY_` `START|LIGHT|RESUME|FORK`, `CRITIC`.
 - The prompts in `skill/`: `SKILL.md` (orchestrator), `worker.md`, `watch.md`, `critic.md`, `desk.md`.
 
 Tests: `tests/run.sh` (free; `install` for just the installer tests). `HO_TEST_CLAUDE=1` also runs the paid `tc_*` tests.

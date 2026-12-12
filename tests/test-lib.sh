@@ -9,7 +9,52 @@ t_config_defaults() {
   assert_eq "$HOME/.claude/tab-ledger" "$LEDGER_DIR" LEDGER_DIR
   assert_eq 10m "$WATCH_EVERY" WATCH_EVERY
   assert_eq "--permission-mode auto" "$CLAUDE_ARGS" CLAUDE_ARGS
+  assert_eq claude "$AGENT_TAB" AGENT_TAB
   assert_eq "$HO_REPO/skill" "$HO_SKILL" HO_SKILL
+}
+
+t_config_agent_lines() {
+  export HO_CONFIG=$HO_REPO/config.env
+  ho_load_config
+  assert_eq claude "$AGENT_ORCH" AGENT_ORCH
+  assert_eq claude "$AGENT_TAB" AGENT_TAB
+  assert_eq claude "$AGENT_WATCH" AGENT_WATCH
+  assert_eq claude "$AGENT_DESK" AGENT_DESK
+  assert_eq '--permission-mode auto --settings {"idleCompaction":false}' "$CLAUDE_START" CLAUDE_START
+  assert_eq '--mode auto' "$AGY_START" AGY_START
+  assert_eq '--model sonnet --settings {"idleCompaction":false,"autoCompactEnabled":true,"autoCompactWindow":200000}' "$CLAUDE_LIGHT" CLAUDE_LIGHT
+  assert_eq '' "$AGY_LIGHT" AGY_LIGHT
+  assert_eq '--resume' "$CLAUDE_RESUME" CLAUDE_RESUME
+  assert_eq '--conversation' "$AGY_RESUME" AGY_RESUME
+  assert_eq '--fork-session' "$CLAUDE_FORK" CLAUDE_FORK
+  assert_eq '' "$AGY_FORK" AGY_FORK
+  assert_eq 'claude -p' "$CRITIC" CRITIC
+  local v w joined
+  for v in CLAUDE_START AGY_START CLAUDE_LIGHT AGY_LIGHT CLAUDE_RESUME AGY_RESUME CLAUDE_FORK AGY_FORK; do
+    read -ra w <<< "${!v}"
+    joined=${w[*]:-}
+    assert_eq "${!v}" "$joined" "$v has no inner-space word"
+  done
+}
+
+t_agent_args_roles() {
+  tmp_config
+  ho_load_config
+  AGENT_TAB=agy AGENT_ORCH=claude
+  assert_eq agy "$(ho_agent_kind tab)" "kind tab"
+  assert_eq claude "$(ho_agent_kind orch)" "kind orch"
+  assert_exit 2 ho_agent_kind bogus
+  AGENT_TAB=gpt
+  assert_exit 2 ho_agent_kind tab
+  assert_eq "$(printf '%s\n' --permission-mode auto --settings '{"idleCompaction":false}')" "$(ho_agent_args claude tab)" "claude tab"
+  assert_eq "$(printf '%s\n' --permission-mode auto --settings '{"idleCompaction":false}' --model sonnet --settings '{"idleCompaction":false,"autoCompactEnabled":true,"autoCompactWindow":200000}')" "$(ho_agent_args claude watch)" "claude watch"
+  AGY_LIGHT='--model m'
+  assert_eq "$(printf '%s\n' --mode auto --model m)" "$(ho_agent_args agy desk)" "agy desk"
+}
+
+t_entry() {
+  assert_eq "/herdr-orchestrate desk" "$(ho_entry claude desk)" "claude entry"
+  assert_eq "Read /s/SKILL.md and follow it. Arguments: /n/briefs/a.md" "$(HO_SKILL=/s ho_entry agy "/n/briefs/a.md")" "agy entry"
 }
 
 t_config_override() {
