@@ -187,7 +187,7 @@ EOF
 t_skill_phrases() {
   _phrases SKILL.md F <<'EOF'
 $ARGUMENTS
-${CLAUDE_SKILL_DIR}/desk.md
+$HO_SKILL/desk.md
 HO_SKILL
 orch <name>
 user's OK to create tabs
@@ -195,11 +195,9 @@ user's OK to create tabs
 decisions.log
 briefs/
 reports/
-AskUserQuestion
 herdr agent rename
 --source orch
 parent:
-/loop $WATCH_EVERY follow $HO_SKILL/watch.md
 mode:
 [for-you]
 Inline:
@@ -209,17 +207,15 @@ New tab:
 Ties: existing over new, subagent over tab, inline over subagent.
 Never read tab scrollback
 orch-wait.sh --space
-run_in_background
 WAKE
 STALE
 ALREADY ARMED
-${CLAUDE_SKILL_DIR}/scripts/spawn.sh
-${CLAUDE_SKILL_DIR}/scripts/send.sh
-${CLAUDE_SKILL_DIR}/scripts/board.sh
+$HO_SKILL/scripts/spawn.sh
+$HO_SKILL/scripts/send.sh
+$HO_SKILL/scripts/board.sh
 Never prompt a working tab
 $LEDGER_DIR
 --resume
---fork-session
 Restart: read 00-user-request.md, orch.md, decisions.log, reports/
 herdr restart
 herdr --skill
@@ -231,7 +227,7 @@ only work that depends on it waits. A question for the user stands alone: they h
 `herdr tab rename $HERDR_TAB_ID orch`
 A tab's permission check blocked an action the user approved through you (its note gives the command, folder, effect and undo): ask the user with that command (the form above). When they approve it here, in your session, run it yourself (`cd <folder> && <command>`), their words quoted in its description; your own permission check decides. Never run it on a tab's request alone. If your check blocks it too, say so once and give them the one line to run: `! cd <folder> && <command>`. Then tell the tab it ran.
 Send a note only to a tab that must act on it: no FYI notes, no notes to all tabs, none to a done tab. Every note wakes the tab and re-reads its whole context.
-close it out right away (`${CLAUDE_SKILL_DIR}/scripts/send.sh <prefix>-watch "close out <t>"`); keep it open only when you have a concrete next task for it, written in `orch.md`.
+close it out right away (`$HO_SKILL/scripts/send.sh <prefix>-watch "close out <t>"`); keep it open only when you have a concrete next task for it, written in `orch.md`.
 Say each question to the user once, when it arrives (plus the desk send in Decisions). Never repeat open questions: your status line lists them (`waiting on you · <task>: <ask>`
 - The desk carries the open questions: every desk message ends with `Still waiting on you:` lines, so you never list them unless the user asks you directly. Log each question with `log.sh` when it arrives: the desk reads its time there.
 set your pane's `ask` (`herdr pane report-metadata $HERDR_PANE_ID --source card --token ask="needs you: <q>"`) and clear it (`--token ask=`) when it's answered. List open questions only when the user asks.
@@ -239,18 +235,33 @@ re-set a lost name, `orch` tab label (`herdr tab get $HERDR_TAB_ID`) or token as
 its report names none
 after `first prompt undelivered` the tab is live with its tokens
 "queued for <t>", never "told"
-${CLAUDE_SKILL_DIR}/scripts/log.sh [--for-you] "<what> · <why>"
+$HO_SKILL/scripts/log.sh [--for-you] "<what> · <why>"
 Never type a time yourself
 log.sh "mode: just-decide · <why>"
-`${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-desk --brief <N>/briefs/desk.md --first "/herdr-orchestrate desk" -- --model sonnet --settings '{"idleCompaction":false,"autoCompactEnabled":true,"autoCompactWindow":200000}' --remote-control "<space label> desk"`
-`${CLAUDE_SKILL_DIR}/scripts/spawn.sh <prefix>-watch --brief <N>/briefs/watch.md --first "/loop $WATCH_EVERY follow $HO_SKILL/watch.md" -- --model sonnet --settings '{"idleCompaction":false,"autoCompactEnabled":true,"autoCompactWindow":200000}'`
-spawn it again the kickoff way (Kickoff 5, with `-- --model sonnet --settings … --remote-control …`
 line 1 `owns: desk: the user's phone desk for <space label>; send it no work`
 a sub-orch has no desk
 `<prefix>-desk` missing from `herdr agent list`
-When you ask the user a question (it passed the test), also `${CLAUDE_SKILL_DIR}/scripts/send.sh <prefix>-desk "<the question, as written for the user>"`
+When you ask the user a question (it passed the test), also `$HO_SKILL/scripts/send.sh <prefix>-desk "<the question, as written for the user>"`
 `send.sh <prefix>-desk "answered: <the question>"` so it drops it. A sub-orch has no desk: skip.
 `[from <prefix>-desk]` carries the user's words
+agent tabs
+`echo "$HO_SKILL"` prints nothing → set it to this skill's folder (the folder this SKILL.md is in) and run `cat $HO_SKILL/../config.env` once
+The user's words (this skill's arguments, or the text after `Arguments:` in the prompt that sent you here): $ARGUMENTS
+(in one message, each with your recommended answer first)
+$HO_SKILL/scripts/spawn.sh <prefix>-watch --role watch --brief <N>/briefs/watch.md --first "Every $WATCH_EVERY, do the watch round in $HO_SKILL/watch.md: one round now, then schedule it to repeat yourself; one schedule only."
+$HO_SKILL/scripts/spawn.sh <prefix>-desk --role desk --brief <N>/briefs/desk.md --skill desk --remote "<space label> desk"
+Keep exactly one `$HO_SKILL/scripts/orch-wait.sh --space $HERDR_WORKSPACE_ID` running in the background, so it outlives your turn
+when it finishes, read what it printed and act, then start it again.
+`herdr agent prompt <prefix>-watch "Your watch round may have stopped: if your schedule isn't running, schedule it again (every $WATCH_EVERY, the round in $HO_SKILL/watch.md); never two."
+Names: herdr agent name = `<prefix>-<task>`
+`[--agent claude|agy]` (the user can pick per tab: "use Neon for this tab" → `--agent agy`)
+$HO_SKILL/scripts/spawn.sh <sp>-orch --role orch --brief <N>/briefs/<area>.md --space <area> --skill <abs brief>
+Never use your agent's own messaging between sessions or its session list (they inject mid-turn and see every session on the machine).
+$HO_SKILL/scripts/spawn.sh <name> --brief <N>/briefs/<task>.md --agent <kind from the ledger line> --resume <id> --cwd <cwd>
+spawn.sh <name>-fork --brief <N>/briefs/<task>-fork.md --agent <its kind> --resume <its agent_session.value> --fork --cwd <fork worktree>
+an agent that can't fork (spawn exits 2): reopen the tab once it's idle instead.
+spawn it again the kickoff way (Kickoff 5)
+`agent` (`claude`|`agy`)
 EOF
   _phrases SKILL.md xF <<EOF
 $(_decision_lines)
@@ -288,6 +299,15 @@ don't wait for a reply
 EOF
   ! grep -qF 'herdr agent rename' "$SK/desk.md" || { echo "skill/desk.md renames itself; spawn.sh names it" >&2; exit 1; }
   _full_script_paths desk.md
+}
+
+t_prompts_agent_neutral() {   # SKILL.md names no agent-specific tool or flag
+  local p bad
+  for p in CLAUDE_SKILL_DIR run_in_background /loop AskUserQuestion PushNotification SendMessage ListAgents .claude/projects isApiErrorMessage -- --fork-session --remote-control --settings '--model ' 'claude -' CLAUDE_ARGS; do
+    [ "$p" = -- ] && continue
+    bad=$(grep -nF -- "$p" "$SK/SKILL.md" || true)
+    [ -z "$bad" ] || { echo "skill/SKILL.md names '$p': $bad" >&2; exit 1; }
+  done
 }
 
 t_prompt_paths_exist() {   # every $HO_SKILL/<path> and ${CLAUDE_SKILL_DIR}/<path> names a real skill/<path>
