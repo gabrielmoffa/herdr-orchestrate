@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# orch [name]   start the orchestrator Claude
+# orch [name]   start the orchestrator (claude or agy)
 set -euo pipefail
 _s=${BASH_SOURCE[0]}
 while [ -L "$_s" ]; do
@@ -11,6 +11,10 @@ done
 name=${1:-orch}
 ho_valid_name "$name" || { echo "orch: bad name '$name'" >&2; exit 2; }
 ho_load_config
-read -ra extra <<<"${CLAUDE_ARGS:-}"
-settings='{"idleCompaction":false}'
-exec claude -n "$name" --settings "$settings" ${extra[@]+"${extra[@]}"}
+kind=$(ho_agent_kind orch)
+args=()
+while IFS= read -r w; do args+=("$w"); done < <(ho_agent_args "$kind" orch)
+case $kind in
+  claude) exec claude -n "$name" ${args[@]+"${args[@]}"} ;;
+  *) exec agy ${args[@]+"${args[@]}"} -i "$(ho_entry agy "")" ;;
+esac

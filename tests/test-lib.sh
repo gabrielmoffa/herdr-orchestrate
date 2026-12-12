@@ -8,7 +8,6 @@ t_config_defaults() {
   assert_eq "$HOME/Desktop/repos/orch" "$NOTES_ROOT" NOTES_ROOT
   assert_eq "$HOME/.claude/tab-ledger" "$LEDGER_DIR" LEDGER_DIR
   assert_eq 10m "$WATCH_EVERY" WATCH_EVERY
-  assert_eq "--permission-mode auto" "$CLAUDE_ARGS" CLAUDE_ARGS
   assert_eq claude "$AGENT_TAB" AGENT_TAB
   assert_eq "$HO_REPO/skill" "$HO_SKILL" HO_SKILL
 }
@@ -29,6 +28,7 @@ t_config_agent_lines() {
   assert_eq '--fork-session' "$CLAUDE_FORK" CLAUDE_FORK
   assert_eq '' "$AGY_FORK" AGY_FORK
   assert_eq 'claude -p' "$CRITIC" CRITIC
+  assert_eq '' "${CLAUDE_ARGS:-}" 'CLAUDE_ARGS unset'
   local v w joined
   for v in CLAUDE_START AGY_START CLAUDE_LIGHT AGY_LIGHT CLAUDE_RESUME AGY_RESUME CLAUDE_FORK AGY_FORK; do
     read -ra w <<< "${!v}"

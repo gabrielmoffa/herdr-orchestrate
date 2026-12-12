@@ -40,7 +40,6 @@ tmp_config() {   # [KEY=VAL...]
     echo 'NOTES_ROOT=~/Desktop/repos/orch'
     echo 'LEDGER_DIR=~/.claude/tab-ledger'
     echo 'WATCH_EVERY=10m'
-    echo 'CLAUDE_ARGS="--permission-mode auto"'
     echo 'AGENT_ORCH=claude'
     echo 'AGENT_TAB=claude'
     echo 'AGENT_WATCH=claude'

@@ -28,11 +28,41 @@ t_orch_launcher_args() {
   local out; out=$(PATH=$HO_REPO/tests/bin-claude:$PATH "$ORCH")
   assert_eq "-n
 orch
---settings
-$SETTINGS
 --permission-mode
 auto
+--settings
+$SETTINGS
 HO_SKILL=$HO_REPO/skill" "$out"
+}
+
+t_orch_launcher_agy() {
+  tmp_config AGENT_ORCH=agy
+  local out; out=$(PATH=$HO_REPO/tests/bin-agy:$PATH "$ORCH")
+  assert_eq "--mode
+auto
+-i
+Read $HO_REPO/skill/SKILL.md and follow it. Arguments: 
+HO_SKILL=$HO_REPO/skill" "$out"
+}
+
+t_critic_runs_config_command() {
+  local f=$HO_TMP/p.txt out
+  printf 'a "quoted" $(x) line\n' > "$f"
+  tmp_config "CRITIC='$HO_REPO/tests/bin-agy/agy -p'"
+  out=$("$HO_REPO/skill/scripts/critic.sh" "$f")
+  assert_eq '-p
+a "quoted" $(x) line
+HO_SKILL='"$HO_REPO/skill" "$out"
+}
+
+t_critic_usage() {
+  local c=$HO_REPO/skill/scripts/critic.sh
+  tmp_config
+  assert_exit 2 "$c"
+  assert_exit 2 "$c" "$HO_TMP/nope.txt"
+  : > "$HO_TMP/e.txt"
+  tmp_config CRITIC=
+  assert_exit 2 "$c" "$HO_TMP/e.txt"
 }
 
 t_orch_launcher_named() {

@@ -152,6 +152,6 @@ while [ "$i" -lt "${HO_SID_WAIT:-30}" ]; do
   if [ -n "$v" ]; then sid=$v; break; fi
   sleep 1; i=$((i + 1))
 done
-[ "$sid" = - ] || ho_set_tokens "$pane" orch "owns=$owns" "notes=$notes" "orch=$(ho_me)" "sid=$sid"   # one source's tokens are set together
+[ "$sid" = - ] || ho_set_tokens "$pane" orch "sid=$sid"
 
 echo "$name $tab $pane $sid $cwd"
