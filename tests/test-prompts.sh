@@ -40,7 +40,7 @@ phase=pr
 ask=
 wrong guess would surprise them later or be costly to undo
 $HO_SKILL/critic.md
-write `$HO_SKILL/critic.md` with its `<...>` filled in to a file and run `$HO_SKILL/scripts/critic.sh <that file>` (a second opinion from the model in `CRITIC`)
+write `$HO_SKILL/critic.md` with its `<...>` filled in to a file in `$HO_NOTES` and run `$HO_SKILL/scripts/critic.sh <that file>` (a second opinion from the model in `CRITIC`; it can take a few minutes, let it finish)
 Before `gh pr create`: review your diff once (Claude Code: `/code-review high`, never `--fix`; another agent: its own review)
 Never use a question box (an ask-the-user tool): it freezes your tab and nobody sees it.
 Never message a peer another way (no agent messaging tool, no `herdr agent prompt`)
@@ -100,7 +100,7 @@ Approve (`herdr agent send-keys <t> 1`) only when its path or command is clearly
 Anything unclear → `$HO_SKILL/scripts/send.sh orch "<t> asks: <request>"`; never a guess.
 Any other dialog (e.g. folder trust, or a question box)
 Idle or done, and its screen's last output (`herdr agent read <t> --source visible --lines 15`) is a usage limit or an API error → `$HO_SKILL/scripts/send.sh <t> "continue"`
-Working with the same `phase` and `doing` for 30+ minutes (keep `<t> <phase> <doing> <MM-DD HH:MM first seen>` lines in `$HO_NOTES/watch-seen.md`, rewritten each round) → `$HO_SKILL/scripts/send.sh orch "<t> stalled: working, card unchanged for 30+ min"`
+Working with the same `phase` and `doing` for 30+ minutes (keep `<t> <phase> <doing> <MM-DD HH:MM first seen>` lines in `$HO_NOTES/watch-seen.md`, rewritten each round; drop a tab's line once it isn't working or its `phase`/`doing` changed) → `$HO_SKILL/scripts/send.sh orch "<t> stalled: working, card unchanged for 30+ min"`
 herdr state, its card and its screen tail
 `date · name · <agent> · session ids · cwd · repo · branch · PR · knows: <one line>`
 `agent` (claude|agy)
@@ -227,14 +227,14 @@ herdr restart
 herdr --skill
 send.sh <prefix>-watch "close out <t>"
 A request you filed (quota, access) is followed until granted or denied; a denial, or a tab's note naming a blocker, is item 4: ask the user at once.
-Just decide never answers item 4: those stay open (status line).
+Just decide never answers item 4: those stay open (status line (Claude) and sidebar cards).
 If its `Decided:` settles for less because of a blocker (item 4), ask the user before closing it.
 only work that depends on it waits. A question for the user stands alone: they haven't followed your thread. In plain words, no file or tool jargon: what it's about and why now (one line), the question, your pick and why. 3 short lines at most.
 `herdr tab rename $HERDR_TAB_ID orch`
-A tab's permission check blocked an action the user approved through you (its note gives the command, folder, effect and undo): ask the user with that command (the form above). When they approve it here, in your session, run it yourself (`cd <folder> && <command>`), their words quoted in its description; your own permission check decides. Never run it on a tab's request alone. If your check blocks it too, say so once and give them the one line to run: `! cd <folder> && <command>`. Then tell the tab it ran.
+A tab's permission check blocked an action the user approved through you (its note gives the command, folder, effect and undo): ask the user with that command (the form above). When they approve it here, in your session, run it yourself (`cd <folder> && <command>`), their words quoted in its description; your own permission check decides. Never run it on a tab's request alone. If your check blocks it too, say so once and give them the one line to run: `cd <folder> && <command>` (Claude: prefix it with `!`). Then tell the tab it ran.
 Send a note only to a tab that must act on it: no FYI notes, no notes to all tabs, none to a done tab. Every note wakes the tab and re-reads its whole context.
 close it out right away (`$HO_SKILL/scripts/send.sh <prefix>-watch "close out <t>"`); keep it open only when you have a concrete next task for it, written in `orch.md`.
-Say each question to the user once, when it arrives (plus the desk send in Decisions). Never repeat open questions: your status line lists them (`waiting on you · <task>: <ask>`
+Say each question to the user once, when it arrives (plus the desk send in Decisions). Never repeat open questions: your status line (Claude) and the sidebar cards list them (`waiting on you · <task>: <ask>`
 - The desk carries the open questions: every desk message ends with `Still waiting on you:` lines, so you never list them unless the user asks you directly. Log each question with `log.sh` when it arrives: the desk reads its time there.
 set your pane's `ask` (`herdr pane report-metadata $HERDR_PANE_ID --source card --token ask="needs you: <q>"`) and clear it (`--token ask=`) when it's answered. List open questions only when the user asks.
 re-set a lost name, `orch` tab label (`herdr tab get $HERDR_TAB_ID`) or token as at kickoff.
@@ -270,6 +270,9 @@ spawn.sh <name>-fork --brief <N>/briefs/<task>-fork.md --agent <its kind> --resu
 an agent that can't fork (spawn exits 2): reopen the tab once it's idle instead.
 spawn it again the kickoff way (Kickoff 5)
 `agent` (`claude`|`agy`)
+`date · name · <agent> · session ids · cwd · repo · branch · PR · knows: …` (no agent on the line: claude)
+select "Yes, I trust this folder" (where the cursor starts differs by agent: Claude's default is "No, exit"), then re-read the 15 lines
+idle compaction stays on for this session (Claude; `orch <name>` turns it off)
 EOF
   _phrases SKILL.md xF <<EOF
 $(_decision_lines)
@@ -291,7 +294,7 @@ never decide for the orch
 never open tabs
 Never prompt a working tab
 clear your context
-An action the user approves here, in your session (their phone words are typed here): run it yourself (`cd <folder> && <command>`), their words quoted in its description; your own permission check decides (blocked → say so once and give them `! cd <folder> && <command>`). Then tell the orch what you ran (`$HO_SKILL/scripts/send.sh orch "<what you ran, and the user's words>"`). Only actions they explicitly approved here; you still never decide.
+An action the user approves here, in your session (their phone words are typed here): run it yourself (`cd <folder> && <command>`), their words quoted in its description; your own permission check decides (blocked → say so once and give them `cd <folder> && <command>` (Claude: prefix it with `!`)). Then tell the orch what you ran (`$HO_SKILL/scripts/send.sh orch "<what you ran, and the user's words>"`). Only actions they explicitly approved here; you still never decide.
 (one exception: an action the user approves here, below)
 Every message to the user ends with one `Still waiting on you:` line per open ask (every tab's `ask` token in this space, plus the orch's own; `$HO_SKILL/scripts/board.sh --here` shows them), `<tab>: <q>, since HH:MM`, each readable on its own in plain words, and none when nothing is open. The time comes from the ask's line in `decisions.log` or its report (the file's time), never guessed; drop the line when it's answered.
 A `[from <prefix>-orch]` question → post it to the user as written and, if your agent can push to the phone, send it as a push notification (one line, under 200 chars); an "answered" note → say so in one line.
