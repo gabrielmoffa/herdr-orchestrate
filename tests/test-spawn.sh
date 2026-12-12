@@ -62,7 +62,16 @@ t_critic_usage() {
   assert_exit 2 "$c" "$HO_TMP/nope.txt"
   : > "$HO_TMP/e.txt"
   tmp_config CRITIC=
-  assert_exit 2 "$c" "$HO_TMP/e.txt"
+  assert_exit 2 env PATH="$HO_REPO/tests/bin-claude:$PATH" "$c" "$HO_TMP/e.txt"   # a slip hits the stub, never a paid claude -p
+}
+
+t_critic_unsets_herdr_env() {   # the critic must not report its session onto the worker's pane
+  local f=$HO_TMP/p2.txt out s=$HO_TMP/stub.sh
+  printf 'x\n' > "$f"
+  printf '#!/usr/bin/env bash\necho "HERDR_PANE_ID=${HERDR_PANE_ID-}"\n' > "$s"; chmod +x "$s"
+  tmp_config "CRITIC='$s'"
+  out=$(HERDR_PANE_ID=w1:p1 HERDR_ENV=1 "$HO_REPO/skill/scripts/critic.sh" "$f")
+  assert_eq "HERDR_PANE_ID=" "$out"
 }
 
 t_orch_launcher_named() {
@@ -187,6 +196,24 @@ abc" "$(tail -n 2 <<<"$out")"
   assert_eq "$before" "$(_tabs)" "tab count"
 }
 
+t_spawn_empty_launch_words() {   # AGY_START= leaves no words: spawn still starts the agent
+  tmp_config AGY_START=
+  local out
+  out=$(_argv ho-e1 --agent agy)
+  assert_eq "--kind
+agy" "$(grep -x -A1 -e --kind <<<"$out")"
+  assert_eq "" "$(_after_dashes <<<"$out")" "no words after --"
+}
+
+t_spawn_glob_word_kept() {
+  tmp_config "CLAUDE_START='--allowedTools Bash(git:*)'" "CLAUDE_RESUME='--resume'"
+  local d out
+  d=$(mktemp -d "$HO_TMP/glob.XXXXXX"); : > "$d/Bash(git:status)"
+  out=$(cd "$d" && _argv ho-g1)
+  assert_eq "--allowedTools
+Bash(git:*)" "$(_after_dashes <<<"$out")"
+}
+
 t_spawn_bad_agent_and_role() {
   tmp_config
   local n b before
@@ -229,24 +256,75 @@ t_spawn_cwd_needs_resume() {
   assert_eq "$before" "$(_tabs)" "tab count"
 }
 
-t_spawn_sid_dash_when_unknown() {   # agent start works but herdr never reports a session id: field 4 is `-`
-  tmp_config
-  local n b bin real out
-  n=$(mktemp -d "$HO_TMP/notes.XXXXXX"); b=$(_brief "$n")
+_okshim() {   # [session value] -> bin dir whose herdr fakes the agent calls: `agent start` argv goes to argv, `agent prompt` text to prompts, `pane report-metadata` args to meta; `agent get` reports the session value, if given
+  local bin real
   bin=$(mktemp -d "$HO_TMP/bin.XXXXXX"); real=$(command -v herdr)
   cat > "$bin/herdr" <<EOF
 #!/usr/bin/env bash
 case "\${1:-} \${2:-}" in
-  "agent start") echo '{"result":{"type":"agent_started"}}'; touch "$bin/started" ;;
-  "agent prompt") echo '{"result":{}}' ;;
-  "agent get") [ -e "$bin/started" ] || exit 1; echo '{"result":{"agent":{"agent_status":"working","completion_seq":0}}}' ;;
+  "agent start") printf '%s\n' "\$@" > "$bin/argv"; echo '{"result":{"type":"agent_started"}}'; touch "$bin/started" ;;
+  "agent prompt") printf '%s\n' "\$4" >> "$bin/prompts"; echo '{"result":{}}' ;;
+  "agent get") [ -e "$bin/started" ] || exit 1; echo '{"result":{"agent":{"agent_status":"working","completion_seq":0,"agent_session":{"value":"${1:-}"}}}}' ;;
+  "pane report-metadata") printf '%s\n' "\$@" >> "$bin/meta"; exec "$real" "\$@" ;;
   *) exec "$real" "\$@" ;;
 esac
 EOF
   chmod +x "$bin/herdr"
-  out=$(PATH=$bin:$PATH HO_SID_WAIT=1 HERDR_WORKSPACE_ID=$HO_WS "$SPAWN" ho-sd --brief "$b" --first hi)
+  echo "$bin"
+}
+_okspawn() {   # <bin> <name> <spawn args...>: run spawn against the shim, register its tab for cleanup, print its output
+  local n b out
+  n=$(mktemp -d "$HO_TMP/notes.XXXXXX"); b=$(_brief "$n")
+  out=$(PATH=$1:$PATH HO_SID_WAIT=1 HERDR_WORKSPACE_ID=$HO_WS "$SPAWN" "$2" --brief "$b" "${@:3}")
   awk '{print $2}' <<<"$out" >> "$HO_TMP/tabs"
+  echo "$out"
+}
+
+t_spawn_sid_dash_when_unknown() {   # agent start works but herdr never reports a session id: field 4 is `-`
+  tmp_config
+  local out
+  out=$(_okspawn "$(_okshim)" ho-sd --first hi)
   assert_eq - "$(awk '{print $4}' <<<"$out")"
+}
+
+t_spawn_sid_found() {   # herdr reports the session: field 4 and the sid token carry it
+  tmp_config
+  local bin out
+  bin=$(_okshim sess-123)
+  out=$(_okspawn "$bin" ho-sf --first hi)
+  assert_eq sess-123 "$(awk '{print $4}' <<<"$out")"
+  assert_eq 1 "$(grep -cx -e 'sid=sess-123' "$bin/meta")" "sid token reported"
+}
+
+t_spawn_first_prompt_choice() {
+  tmp_config
+  local bin
+  bin=$(_okshim); _okspawn "$bin" ho-p1 --skill desk >/dev/null
+  assert_eq "/herdr-orchestrate desk" "$(cat "$bin/prompts")" "--skill sends the entry"
+  bin=$(_okshim); _okspawn "$bin" ho-p2 --resume abc >/dev/null
+  assert_no_file "$bin/prompts"
+  bin=$(_okshim); _okspawn "$bin" ho-p3 --resume abc --first "go on" >/dev/null
+  assert_eq "go on" "$(cat "$bin/prompts")" "--first with --resume"
+  bin=$(_okshim); _okspawn "$bin" ho-p4 >/dev/null
+  assert_match '^Read .*b\.md and .*worker\.md, then follow them\.$' "$(cat "$bin/prompts")"
+}
+
+t_spawn_role_orch_uses_agent_orch() {
+  tmp_config AGENT_ORCH=agy
+  local out
+  out=$(_argv ho-ro --role orch)
+  assert_eq "--kind
+agy" "$(grep -x -A1 -e --kind <<<"$out")"
+  assert_eq "--mode
+auto" "$(_after_dashes <<<"$out")"
+}
+
+t_spawn_spaced_word_after_dashes_kept() {
+  tmp_config
+  local out
+  out=$(_argv ho-sp -- --remote-control "ml desk")
+  assert_eq "--remote-control
+ml desk" "$(tail -n 2 <<<"$out")"
 }
 
 _has_session() { [ "$(herdr agent get "$1" | jq -r '.result.agent.agent_session.value // empty')" = "$2" ]; }

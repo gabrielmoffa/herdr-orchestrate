@@ -29,11 +29,11 @@ t_config_agent_lines() {
   assert_eq '' "$AGY_FORK" AGY_FORK
   assert_eq 'claude -p' "$CRITIC" CRITIC
   assert_eq '' "${CLAUDE_ARGS:-}" 'CLAUDE_ARGS unset'
-  local v w joined
+  local v w
   for v in CLAUDE_START AGY_START CLAUDE_LIGHT AGY_LIGHT CLAUDE_RESUME AGY_RESUME CLAUDE_FORK AGY_FORK; do
-    read -ra w <<< "${!v}"
-    joined=${w[*]:-}
-    assert_eq "${!v}" "$joined" "$v has no inner-space word"
+    for w in ${!v}; do
+      case $w in "{"*) jq -e . >/dev/null <<<"$w" || { echo "$v: word '$w' is not valid JSON (inner space?)" >&2; return 1; } ;; esac
+    done
   done
 }
 
@@ -46,10 +46,21 @@ t_agent_args_roles() {
   assert_exit 2 ho_agent_kind bogus
   AGENT_TAB=gpt
   assert_exit 2 ho_agent_kind tab
+  unset AGENT_WATCH
+  assert_eq claude "$(ho_agent_kind watch)" "missing AGENT_WATCH is claude"
+  AGENT_WATCH=
+  assert_eq claude "$(ho_agent_kind watch)" "empty AGENT_WATCH is claude"
   assert_eq "$(printf '%s\n' --permission-mode auto --settings '{"idleCompaction":false}')" "$(ho_agent_args claude tab)" "claude tab"
   assert_eq "$(printf '%s\n' --permission-mode auto --settings '{"idleCompaction":false}' --model sonnet --settings '{"idleCompaction":false,"autoCompactEnabled":true,"autoCompactWindow":200000}')" "$(ho_agent_args claude watch)" "claude watch"
   AGY_LIGHT='--model m'
   assert_eq "$(printf '%s\n' --mode auto --model m)" "$(ho_agent_args agy desk)" "agy desk"
+}
+
+t_agent_args_no_glob() {   # a config word with * stays a word, whatever files the cwd holds
+  tmp_config "CLAUDE_START='--allowedTools Bash(git:*)'"
+  ho_load_config
+  local d; d=$(mktemp -d "$HO_TMP/glob.XXXXXX"); : > "$d/Bash(git:status)"
+  assert_eq "$(printf '%s\n' --allowedTools 'Bash(git:*)')" "$(cd "$d" && ho_agent_args claude tab)" "glob word kept"
 }
 
 t_entry() {

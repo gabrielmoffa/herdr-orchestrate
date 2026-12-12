@@ -12,4 +12,4 @@ done
 ho_load_config
 read -ra cmd <<<"${CRITIC:-}"
 [ ${#cmd[@]} -gt 0 ] || { echo 'critic.sh: set CRITIC in config.env' >&2; exit 2; }
-exec "${cmd[@]}" "$(cat "$1")"
+exec env -u HERDR_PANE_ID -u HERDR_ENV -u HERDR_SOCKET_PATH "${cmd[@]}" "$(cat "$1")" </dev/null

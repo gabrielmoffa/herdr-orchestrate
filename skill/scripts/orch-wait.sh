@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # orch-wait.sh --space <ws>   poll herdr (zero tokens) and exit 0 only when a watched tab needs the orch
-# Run with Bash run_in_background. Prints WAKE <agent> <reason> / STALE <watch> ... lines, one per event.
+# Run in the background. Prints WAKE <agent> <reason> / STALE <watch> ... lines, one per event.
 set -euo pipefail
 _s=${BASH_SOURCE[0]}
 while [ -L "$_s" ]; do

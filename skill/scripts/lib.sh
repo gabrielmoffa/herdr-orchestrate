@@ -28,18 +28,20 @@ ho_agent_kind() {   # <tab|watch|desk|orch> -> claude|agy
   local var kind
   case ${1:-} in tab|watch|desk|orch) ;; *) echo "ho_agent_kind: unknown role '${1:-}'" >&2; return 2 ;; esac
   var=AGENT_$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')
-  kind=${!var:-}
+  kind=${!var:-claude}
   case $kind in claude|agy) echo "$kind" ;; *) echo "ho_agent_kind: $var='$kind' is not claude or agy" >&2; return 2 ;; esac
 }
 
 ho_agent_args() {   # <claude|agy> <role> -> launch words, one per line
-  local up var w
+  local up var w arr
   up=$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')
   var=${up}_START
-  for w in ${!var:-}; do printf '%s\n' "$w"; done
+  read -ra arr <<<"${!var:-}"
+  for w in ${arr[@]+"${arr[@]}"}; do printf '%s\n' "$w"; done
   case ${2:-} in watch|desk)
     var=${up}_LIGHT
-    for w in ${!var:-}; do printf '%s\n' "$w"; done ;;
+    read -ra arr <<<"${!var:-}"
+    for w in ${arr[@]+"${arr[@]}"}; do printf '%s\n' "$w"; done ;;
   esac
 }
 

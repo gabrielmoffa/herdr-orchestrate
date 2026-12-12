@@ -63,14 +63,14 @@ case $agent in
   *) die "--agent must be claude or agy" ;;
 esac
 up=$(printf '%s' "$agent" | tr '[:lower:]' '[:upper:]')
-words=()
+words=() arr=()
 while IFS= read -r w; do words+=("$w"); done < <(ho_agent_args "$agent" "$role")
 if [ -n "$resume" ]; then
-  var=${up}_RESUME; for w in ${!var:-}; do words+=("$w"); done
+  var=${up}_RESUME; read -ra arr <<<"${!var:-}"; words+=(${arr[@]+"${arr[@]}"})
   words+=("$resume")
   if [ -n "$fork" ]; then
     var=${up}_FORK; [ -n "${!var:-}" ] || die "$agent can't fork"
-    for w in ${!var}; do words+=("$w"); done
+    read -ra arr <<<"${!var}"; words+=("${arr[@]}")
   fi
 fi
 if [ -n "$remote" ]; then
@@ -123,7 +123,7 @@ fi
 # 4. agent
 rc=0
 errf=$(mktemp)
-out=$(herdr agent start "$name" --kind "$agent" --pane "$pane" --timeout 60000 -- "${words[@]}" 2>"$errf") || rc=$?
+out=$(herdr agent start "$name" --kind "$agent" --pane "$pane" --timeout 60000 -- ${words[@]+"${words[@]}"} 2>"$errf") || rc=$?
 if [ "$rc" != 0 ]; then
   # herdr prints the error JSON on stderr (some versions on stdout): look in both
   code=$({ printf '%s\n' "$out"; cat "$errf"; } | jq -R -r 'fromjson? | .error.code // empty' 2>/dev/null | head -n1) || true
