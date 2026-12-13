@@ -10,7 +10,7 @@ A Claude Code skill plus a few short scripts for running a medium or large proje
 - Each tab shows its phase, what it is doing and whether it needs you, in the herdr sidebar and the Claude status line.
 - A finished tab can be reopened later: its session id is in a ledger file.
 
-Everything lives in this folder. Design and evidence: `research/design.md`.
+Everything lives in this folder.
 
 ## Install
 
